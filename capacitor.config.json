@@ -1,0 +1,15 @@
+{
+  "appId": "com.junamlee.onesecjudge",
+  "appName": "1초 판결",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#FAF7F2"
+  },
+  "ios": {
+    "backgroundColor": "#FAF7F2",
+    "contentInset": "automatic"
+  }
+}

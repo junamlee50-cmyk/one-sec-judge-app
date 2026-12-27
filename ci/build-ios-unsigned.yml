@@ -1,0 +1,109 @@
+name: Build iOS unsigned (1초 판결)
+
+# 사용법: 이 파일을 저장소의 .github/workflows/build-ios-unsigned.yml 로 복사해 push.
+#   - macOS 러너에서 시뮬레이터가 아닌 '실기기용' iOS 빌드를 서명 없이 컴파일해 보는 검증용 워크플로입니다.
+#   - 결과물: onesecjudge-ios-unsigned.zip (서명 안 됨 → App Store 제출 불가, 컴파일 확인용)
+#   - App Store Connect 제출에는 아래가 추가로 필요합니다(이 워크플로는 하지 않음):
+#       1) Apple Developer Program 가입 ($99/년)  — 대표님 직접 결제
+#       2) Xcode에서 Signing & Capabilities → Team 선택 + 자동 서명 또는 배포 인증서/프로비저닝 프로파일
+#       3) App Store Connect에 앱 레코드 생성(번들 ID com.junamlee.onesecjudge) 후 Xcode Organizer → Distribute App
+#     자세한 순서는 README.md 'iOS 빌드·출시' 참고.
+#   - GitHub Actions macOS 러너는 private repo 무료 한도(월 2,000분)에서 macOS 배수가 적용됩니다(10배).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - "www/**"
+      - "capacitor.config.json"
+      - "package.json"
+      - ".github/workflows/build-ios-unsigned.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios:
+    name: iOS device build (unsigned compile check)
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24 (Capacitor 9 CLI requires Node >= 24)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Show Xcode / CocoaPods versions
+        run: |
+          xcodebuild -version
+          pod --version || true
+
+      - name: Install dependencies, add iOS platform, sync web assets
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          npx cap add ios
+          npx cap sync ios
+          # CocoaPods 설치가 빠졌으면 보완
+          if [ -d ios/App ] && [ ! -d ios/App/Pods ]; then
+            ( cd ios/App && pod install )
+          fi
+
+      - name: Patch Info.plist (앱 표시 이름, AdMob 테스트 앱 ID, ATT 설명)
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+
+          p = Path("ios/App/App/Info.plist")
+          with p.open("rb") as f:
+              info = plistlib.load(f)
+          info["CFBundleDisplayName"] = "1초 판결"
+          # ↓ 실제 출시 전 본인 AdMob 앱 ID로 교체하세요 (지금은 Google 공식 테스트 앱 ID)
+          info["GADApplicationIdentifier"] = "ca-app-pub-3940256099942544~1458002511"
+          info["NSUserTrackingUsageDescription"] = "더 관련성 높은 광고를 보여 드리기 위해 광고 식별자를 사용합니다. 허용하지 않아도 앱은 그대로 동작합니다."
+          with p.open("wb") as f:
+              plistlib.dump(info, f)
+          print("[ok] Info.plist patched")
+          PY
+
+      - name: Build unsigned .app for iOS device (compile verification only)
+        run: |
+          set -euo pipefail
+          cd ios/App
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            build
+
+      - name: Zip unsigned .app
+        run: |
+          set -euo pipefail
+          cd ios/App/build/Build/Products/Release-iphoneos
+          ls -la
+          ditto -c -k --sequesterRsrc --keepParent App.app "$RUNNER_TEMP/onesecjudge-ios-unsigned.zip"
+          ls -lh "$RUNNER_TEMP/onesecjudge-ios-unsigned.zip"
+
+      - name: Upload unsigned iOS app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: onesecjudge-ios-unsigned
+          path: ${{ runner.temp }}/onesecjudge-ios-unsigned.zip
+          if-no-files-found: error
+          retention-days: 14

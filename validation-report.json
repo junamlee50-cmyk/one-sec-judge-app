@@ -1,0 +1,596 @@
+{
+  "package": "revenue-kit/one-sec-judge-app",
+  "generated_at": "2026-12-28 (KST)",
+  "total": 46,
+  "passed": 46,
+  "failed": 0,
+  "results": [
+    {
+      "check": "1. required files exist and non-empty (22 files)",
+      "ok": true,
+      "detail": {
+        "missing": []
+      }
+    },
+    {
+      "check": "2a. capacitor.config.json (appId com.junamlee.onesecjudge / appName 1초 판결 / webDir www)",
+      "ok": true,
+      "detail": {
+        "appId": "com.junamlee.onesecjudge",
+        "appName": "1초 판결",
+        "webDir": "www",
+        "server": {
+          "androidScheme": "https"
+        },
+        "android": {
+          "backgroundColor": "#FAF7F2"
+        },
+        "ios": {
+          "backgroundColor": "#FAF7F2",
+          "contentInset": "automatic"
+        }
+      }
+    },
+    {
+      "check": "2b. package.json (Capacitor core/android/ios + AdMob + cli, aab script)",
+      "ok": true,
+      "detail": {
+        "missing": []
+      }
+    },
+    {
+      "check": "2c. manifest.webmanifest (standalone PWA, 192/512 + maskable 아이콘)",
+      "ok": true,
+      "detail": {
+        "short_name": "1초 판결",
+        "icons": [
+          "180x180",
+          "192x192",
+          "512x512"
+        ]
+      }
+    },
+    {
+      "check": "3. JS syntax parses (esprima): data-adapter / ads / app / sw",
+      "ok": true,
+      "detail": {
+        "www/js/data-adapter.js": "ok",
+        "www/js/ads.js": "ok",
+        "www/js/app.js": "ok",
+        "www/sw.js": "ok"
+      }
+    },
+    {
+      "check": "4a. HTML tag balance",
+      "ok": true,
+      "detail": {
+        "errors": [],
+        "unclosed": []
+      }
+    },
+    {
+      "check": "4b. no duplicate element ids",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "4c. all $()/getElementById targets exist in index.html (61 refs)",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "4d. script load order = data-adapter.js → ads.js → app.js",
+      "ok": true,
+      "detail": [
+        "js/data-adapter.js",
+        "js/ads.js",
+        "js/app.js"
+      ]
+    },
+    {
+      "check": "4e. no <canvas> anywhere (Android WebView 안전)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "4f. CSS brace balance",
+      "ok": true,
+      "detail": {
+        "open": 150,
+        "close": 150
+      }
+    },
+    {
+      "check": "4g. PWA/iOS head tags (manifest, apple-touch-icon, theme-color, viewport-fit=cover)",
+      "ok": true,
+      "detail": {
+        "manifest": "manifest.webmanifest",
+        "icon": "icons/icon-192.png",
+        "apple-touch-icon": "icons/apple-touch-icon.png"
+      }
+    },
+    {
+      "check": "5a. #tabJudge HTML has no ad/gate/IAP elements",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "5b. vote() path contains no RewardAd/ad call",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "5c. judgeHint mentions ad-free voting screen",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "5d. ads.js has no banner/interstitial ad calls (rewarded only)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "6. 12 seed cases identical to app.py SEED_CASES (verbatim)",
+      "ok": true,
+      "detail": {
+        "app_py": 12,
+        "adapter": 12
+      }
+    },
+    {
+      "check": "7. store & PWA images: dimensions/mode (512 icon, 180 touch, 1024x500 feature, 192, maskable)",
+      "ok": true,
+      "detail": {
+        "store-assets/icon-512.png": [
+          [
+            512,
+            512
+          ],
+          "RGB",
+          17728
+        ],
+        "store-assets/apple-touch-icon-180.png": [
+          [
+            180,
+            180
+          ],
+          "RGB",
+          7960
+        ],
+        "store-assets/feature-graphic-1024x500.png": [
+          [
+            1024,
+            500
+          ],
+          "RGB",
+          27629
+        ],
+        "www/icons/icon-192.png": [
+          [
+            192,
+            192
+          ],
+          "RGB",
+          8549
+        ],
+        "www/icons/icon-512.png": [
+          [
+            512,
+            512
+          ],
+          "RGB",
+          17728
+        ],
+        "www/icons/maskable-512.png": [
+          [
+            512,
+            512
+          ],
+          "RGB",
+          21204
+        ],
+        "www/icons/apple-touch-icon.png": [
+          [
+            180,
+            180
+          ],
+          "RGB",
+          7960
+        ]
+      }
+    },
+    {
+      "check": "7b. icon-512 is a real 4-colour flat design (ink/cream/coral/teal/gold)",
+      "ok": true,
+      "detail": {
+        "colors": 1069
+      }
+    },
+    {
+      "check": "8. privacy-policy.html (KO+EN, contacts, AdMob/Supabase/IAP 고지, self-contained)",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "check": "9a. CI YAML parses & contains build steps (android AAB / iOS unsigned)",
+      "ok": true,
+      "detail": {
+        "android": true,
+        "ios": true
+      }
+    },
+    {
+      "check": "9b. CI patch dry-run (no secrets → debug signing, VIBRATE, portrait, app_name, AdMob meta-data)",
+      "ok": true,
+      "detail": "[ok] AndroidManifest.xml: AdMob APPLICATION_ID meta-data = ca-app-pub-3940256099942544~3347511713 | [ok] AndroidManifest.xml: VIBRATE + portrait | [ok] strings.xml app_name = 1초 판결 | [ok] app/build.gradle patched, signing = debug key (CI verification only — add ANDROID_KEYSTORE_* secrets for Play up"
+    },
+    {
+      "check": "9c. CI patch dry-run (keystore secrets → release signingConfig)",
+      "ok": true,
+      "detail": "[ok] AndroidManifest.xml: AdMob APPLICATION_ID meta-data = ca-app-pub-3940256099942544~3347511713 | [ok] AndroidManifest.xml: VIBRATE + portrait | [ok] strings.xml app_name = 1초 판결 | [ok] app/build.gradle patched, signing = upload keystore (ANDROID_KEYSTORE_BASE64 secret)"
+    },
+    {
+      "check": "10a. initial load: 12 seed cases, ORDER BY created_at DESC → c12 first, 1 / 12",
+      "ok": true,
+      "detail": {
+        "n": 12,
+        "first": "c12",
+        "last": "c01",
+        "q": "데이트 중 상대가 10분마다 주식·코인 시세 확인함",
+        "cat": "연인",
+        "count": "1 / 12",
+        "hint": "판결 화면 광고 0개 · 로컬 저장 모드(이 기기에만 저장)",
+        "voters": "0",
+        "tier": "신입 배심원"
+      }
+    },
+    {
+      "check": "10b. judge screen hint says 광고 0개",
+      "ok": true,
+      "detail": "판결 화면 광고 0개 · 로컬 저장 모드(이 기기에만 저장)"
+    },
+    {
+      "check": "10c. Voter taps A → result + stats, ad calls 0, no ad overlay",
+      "ok": true,
+      "detail": {
+        "show": true,
+        "pctA": "100%",
+        "pctB": "0%",
+        "pickedA": true,
+        "title": "첫 판결 등록 완료! (A안 선택)",
+        "desc": "현재 누적 투표 1표 (A 1표 · B 0표) · 다시 누르면 선택을 바꿀 수 있어요. · 로컬 기기 집계",
+        "votes": "1",
+        "voters": "1",
+        "streak": "1",
+        "match": "100%",
+        "adCalls": 0,
+        "adHidden": true,
+        "gateHidden": true,
+        "iapHidden": true,
+        "vib": 1
+      }
+    },
+    {
+      "check": "10d. next case (2 / 12, c11) → tap B → 2 votes, tier 열혈 배심원, still 0 ad calls",
+      "ok": true,
+      "detail": {
+        "next": {
+          "count": "2 / 12",
+          "q": "10년 지기 친구가 차 빌려 달라고 함 (보험은 내 이름)"
+        },
+        "after": {
+          "pctB": "100%",
+          "votes": "2",
+          "tier": "열혈 배심원",
+          "match": "100%",
+          "streak": "2",
+          "title": "첫 판결 등록 완료! (B안 선택)",
+          "adCalls": 0
+        }
+      }
+    },
+    {
+      "check": "10e. one-line comment registers without any ad (side B, mine tag)",
+      "ok": true,
+      "detail": {
+        "n": 1,
+        "input": "",
+        "adCalls": 0
+      }
+    },
+    {
+      "check": "10f. share box shows '[1초 판결]' text without ad",
+      "ok": true,
+      "detail": "[1초 판결] 10년 지기 친구가 차 빌려 달라고 함 (보험은 내 이름)\nA: 믿으니까 흔쾌히 빌려 준다\nB: 사고 나면 우정 끝, 정중히 거절"
+    },
+    {
+      "check": "10g. submit validation error → valid submit creates my case, switches to 내 고민 with locked card",
+      "ok": true,
+      "detail": {
+        "err": "상황, 선택지 A, 선택지 B를 모두 입력해 주세요.",
+        "n": 1,
+        "mid": "u_1766900000000"
+      }
+    },
+    {
+      "check": "10h. other voters (A2:B1) + 2 comments added via local DB → voter_count 4 (me + 3 others), my card still locked",
+      "ok": true,
+      "detail": {
+        "voters": "4"
+      }
+    },
+    {
+      "check": "10i. locked '상세 결과 보기' opens rewarded gate (광고 보고 / 1,100원 옵션 / 나중에), no ad call yet",
+      "ok": true,
+      "detail": {
+        "gateVisible": true,
+        "title": "회식비 더치페이, 안주 적게 먹은 사람도 N분의 1?",
+        "watch": "광고 보고 상세 결과 열기",
+        "sub": "테스트 모드 · 3초 시뮬레이션 광고",
+        "iap": "광고 없이 바로 보기 · 상단 고정 · 1,100원 선택",
+        "later": "나중에",
+        "detailHidden": true,
+        "adHidden": true,
+        "adCalls": 0
+      }
+    },
+    {
+      "check": "10j. '나중에' closes gate and keeps detail locked",
+      "ok": true,
+      "detail": {
+        "gateHidden": true,
+        "detailHidden": true
+      }
+    },
+    {
+      "check": "10k. rewarded test ad: starts locked (3초 시청 후), 1.5s → 50% + still locked (클릭 무시)",
+      "ok": true,
+      "detail": {
+        "start": {
+          "gateHidden": true,
+          "adVisible": true,
+          "disabled": true,
+          "label": "3초 시청 후 받을 수 있어요",
+          "count": "3초 후 보상 지급",
+          "bar": "0%",
+          "adCalls": 1
+        },
+        "mid": {
+          "disabled": true,
+          "bar": "50%",
+          "count": "2초 후 보상 지급"
+        }
+      }
+    },
+    {
+      "check": "10l. after 3.0s the close button unlocks ('보상 받고 닫기', 100%)",
+      "ok": true,
+      "detail": {
+        "disabled": false,
+        "label": "보상 받고 닫기",
+        "bar": "100%",
+        "count": "보상 준비 완료!",
+        "readyClass": true
+      }
+    },
+    {
+      "check": "10m. reward granted → detail opens: 전국 결과(A 67% : B 33%) + 유형별 통계 + 댓글 전체 2개, session 저장",
+      "ok": true,
+      "detail": {
+        "missing": [],
+        "unlocked": true,
+        "saved": true
+      }
+    },
+    {
+      "check": "10n. after unlock: list shows '열림', re-opening detail skips gate & ad (adCalls unchanged)",
+      "ok": true,
+      "detail": {
+        "gateHidden": true,
+        "adHidden": true,
+        "detailVisible": true,
+        "adCalls": 1
+      }
+    },
+    {
+      "check": "10o. IAP slot sheet: '광고 없이 바로 보기 · 상단 고정' + 상품 ID + 1,100원 안내 (테스트 결제 없음)",
+      "ok": true,
+      "detail": "테스트/로컬 모드에서는 실제 결제가 진행되지 않아요. 스토어 빌드에서 <b>Google Play Billing · App Store StoreKit</b> 상품 <code>onesec_judge_noads_1100<"
+    },
+    {
+      "check": "10p. no-ads pass (IAP) unlocks detail directly, no gate & no ad call",
+      "ok": true,
+      "detail": {
+        "gateHidden": true,
+        "adHidden": true,
+        "detailVisible": true,
+        "adCalls": 1
+      }
+    },
+    {
+      "check": "10q. total ad invocations across whole run == 1 (only the poster's rewarded view; Voter flow 0)",
+      "ok": true,
+      "detail": {
+        "adCalls": 1
+      }
+    },
+    {
+      "check": "11a. Supabase mode loadState: 3 REST GETs (cases/votes/comments), apikey+bearer headers, rows → state",
+      "ok": true,
+      "detail": {
+        "urls": [
+          "https://demo-project.supabase.co/rest/v1/osj_cases?select=*",
+          "https://demo-project.supabase.co/rest/v1/osj_votes?select=case_id,user_id,pick,created_at",
+          "https://demo-project.supabase.co/rest/v1/osj_comments?select=id,case_id,user_id,side,body,created_at&order=id.desc&limit=500"
+        ],
+        "source": "supabase"
+      }
+    },
+    {
+      "check": "11b. Supabase mode vote: upsert POST on_conflict=case_id,user_id (merge-duplicates) → reload",
+      "ok": true,
+      "detail": {
+        "url": "https://demo-project.supabase.co/rest/v1/osj_votes?on_conflict=case_id,user_id",
+        "prefer": "resolution=merge-duplicates,return=minimal",
+        "body": {
+          "case_id": "c01",
+          "user_id": "u_l_mjpan1fk354333",
+          "pick": "B",
+          "created_at": 1766900000
+        }
+      }
+    },
+    {
+      "check": "11c. Supabase mode submitCase: POST osj_cases (opt_a/opt_b, created_by=uid, id u_…)",
+      "ok": true,
+      "detail": {
+        "id": "u_1766900000000_7244",
+        "cat": "연인",
+        "q": "질문",
+        "ctx": "맥락",
+        "opt_a": "선택A",
+        "opt_b": "선택B",
+        "created_by": "u_l_mjpan1fk354333",
+        "created_at": 1766900000,
+        "pinned": false
+      }
+    },
+    {
+      "check": "11d. Supabase mode addComment: POST osj_comments → GET comments for case",
+      "ok": true,
+      "detail": {
+        "case_id": "c01",
+        "user_id": "u_l_mjpan1fk354333",
+        "side": "A",
+        "body": "변론",
+        "created_at": 1766900000
+      }
+    },
+    {
+      "check": "11e. Supabase mode getDetailedResult: 전국 결과 + 유형별 통계 + 댓글 전체",
+      "ok": true,
+      "detail": {
+        "total": 1,
+        "cats": [
+          {
+            "cat": "직장",
+            "cases": 1,
+            "votes": 1,
+            "a_votes": 1,
+            "b_votes": 0,
+            "a_share": 100,
+            "leader": "A 우세 100%"
+          }
+        ],
+        "comments": 1
+      }
+    },
+    {
+      "check": "11f. API_MODE switch back to 'local' → 12 seeds from localStorage, 0 network requests",
+      "ok": true,
+      "detail": {
+        "n": 12,
+        "source": "local",
+        "reqs": 0
+      }
+    }
+  ],
+  "runtime": {
+    "initial": {
+      "n": 12,
+      "first": "c12",
+      "last": "c01",
+      "q": "데이트 중 상대가 10분마다 주식·코인 시세 확인함",
+      "cat": "연인",
+      "count": "1 / 12",
+      "hint": "판결 화면 광고 0개 · 로컬 저장 모드(이 기기에만 저장)",
+      "voters": "0",
+      "tier": "신입 배심원"
+    },
+    "voterVoteA": {
+      "show": true,
+      "pctA": "100%",
+      "pctB": "0%",
+      "pickedA": true,
+      "title": "첫 판결 등록 완료! (A안 선택)",
+      "desc": "현재 누적 투표 1표 (A 1표 · B 0표) · 다시 누르면 선택을 바꿀 수 있어요. · 로컬 기기 집계",
+      "votes": "1",
+      "voters": "1",
+      "streak": "1",
+      "match": "100%",
+      "adCalls": 0,
+      "adHidden": true,
+      "gateHidden": true,
+      "iapHidden": true,
+      "vib": 1
+    },
+    "voterNextVoteB": {
+      "next": {
+        "count": "2 / 12",
+        "q": "10년 지기 친구가 차 빌려 달라고 함 (보험은 내 이름)"
+      },
+      "after": {
+        "pctB": "100%",
+        "votes": "2",
+        "tier": "열혈 배심원",
+        "match": "100%",
+        "streak": "2",
+        "title": "첫 판결 등록 완료! (B안 선택)",
+        "adCalls": 0
+      }
+    },
+    "submit": {
+      "empty": {
+        "msg": "상황, 선택지 A, 선택지 B를 모두 입력해 주세요.",
+        "err": true,
+        "judgeHidden": true,
+        "submitHidden": false
+      },
+      "after": {
+        "n": 1,
+        "mid": "u_1766900000000",
+        "msgOk": true
+      }
+    },
+    "others": {
+      "voters": "4",
+      "adCalls": 0,
+      "mineHtml": "<div class=\"mine-card\"><div class=\"mine-meta\"><span class=\"cat-pill\">직장</span><span class=\"mine-date\">2025.12.28</span></div><div class=\"mine-q\">회식비 더치페이, 안주 적게 먹은 사람도 N분의 1?</div><div class=\"mine-opt\"><span class=\"side-tag A\">A</span>먹은 만큼 계산</div><div class=\"mine-opt\"><span class=\"side-tag B\">B</span>그냥 N분의 1</div><button class=\"btn gold block\" type=\"button\" data-act=\"open\" data-id=\"u_1766900000000\">🔒 상세 결과 보기 <small>보상형 광고 1회</small></button></div>"
+    },
+    "gate": {
+      "gateVisible": true,
+      "title": "회식비 더치페이, 안주 적게 먹은 사람도 N분의 1?",
+      "watch": "광고 보고 상세 결과 열기",
+      "sub": "테스트 모드 · 3초 시뮬레이션 광고",
+      "iap": "광고 없이 바로 보기 · 상단 고정 · 1,100원 선택",
+      "later": "나중에",
+      "detailHidden": true,
+      "adHidden": true,
+      "adCalls": 0
+    },
+    "rewardedAd": {
+      "start": {
+        "gateHidden": true,
+        "adVisible": true,
+        "disabled": true,
+        "label": "3초 시청 후 받을 수 있어요",
+        "count": "3초 후 보상 지급",
+        "bar": "0%",
+        "adCalls": 1
+      },
+      "mid": {
+        "disabled": true,
+        "bar": "50%",
+        "count": "2초 후 보상 지급"
+      },
+      "end": {
+        "disabled": false,
+        "label": "보상 받고 닫기",
+        "bar": "100%",
+        "count": "보상 준비 완료!",
+        "readyClass": true
+      }
+    },
+    "detailHtmlLen": 1873
+  }
+}
