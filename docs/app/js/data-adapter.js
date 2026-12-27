@@ -87,7 +87,73 @@
     });
   }
 
-  // app.py compute_user_stats 와 동일한 규칙(티어·연속 적중·다수 일치)
+  // ── 9단계 실제 대한민국 법원 계급 (REWARD-TIERS-SPEC.md) ─────────────────
+  var RANKS = [
+    { level: 1, key: 'citizen', name: '시민 배심원', icon: '⚖️', minVotes: 0, minPct: 0, minDays: 0 },
+    { level: 2, key: 'clerk', name: '재판연구원', icon: '📚', minVotes: 10, minPct: 0, minDays: 0 },
+    { level: 3, key: 'judge_single', name: '단독판사', icon: '⚖️', minVotes: 50, minPct: 55, minDays: 0 },
+    { level: 4, key: 'judge_assoc', name: '배석판사', icon: '⚖️', minVotes: 150, minPct: 60, minDays: 0 },
+    { level: 5, key: 'judge_chief', name: '부장판사', icon: '⚖️', minVotes: 400, minPct: 65, minDays: 0 },
+    { level: 6, key: 'district_chief', name: '지방법원장', icon: '🏛️', minVotes: 1000, minPct: 68, minDays: 0 },
+    { level: 7, key: 'high_chief', name: '고등법원장', icon: '🏛️', minVotes: 2500, minPct: 72, minDays: 0 },
+    { level: 8, key: 'justice', name: '대법관', icon: '⚖️', minVotes: 5000, minPct: 75, minDays: 30 },
+    { level: 9, key: 'chief_justice', name: '대법원장', icon: '👑', minVotes: 15000, minPct: 80, minDays: 90, topPct: 0.1 }
+  ];
+
+  function computeRank(stats) {
+    stats = stats || {};
+    var total = Number(stats.total) || 0;
+    var pct = Number(stats.match_pct) || 0;
+    var days = stats.active_days != null ? Number(stats.active_days) : (total > 0 ? 1 : 0);
+    var cur = RANKS[0];
+    for (var i = RANKS.length - 1; i >= 0; i--) {
+      var r = RANKS[i];
+      if (total >= r.minVotes && pct >= r.minPct && days >= r.minDays) { cur = r; break; }
+    }
+    var next = cur.level < RANKS.length ? RANKS[cur.level] : null;
+    return {
+      level: cur.level, key: cur.key, name: cur.name, icon: cur.icon,
+      display: cur.level === 9 ? '👑 ' + cur.name : cur.name,
+      top_pct: cur.topPct || null,
+      min_votes: cur.minVotes, min_pct: cur.minPct, min_days: cur.minDays,
+      next: next ? { level: next.level, name: next.name, icon: next.icon, min_votes: next.minVotes, min_pct: next.minPct, min_days: next.minDays } : null,
+      need_votes: next ? Math.max(0, next.minVotes - total) : 0,
+      need_pct: next ? Math.max(0, next.minPct - pct) : 0,
+      need_days: next ? Math.max(0, next.minDays - days) : 0
+    };
+  }
+
+  // ── ‘내 판사 성향’ 4가지 유형 ────────────────────────────────────────────
+  var PERSONAS = {
+    ice: { id: 'ice', emoji: '🧊', name: '냉혹한 원칙주의 판사', desc: '다수의 원칙과 기준을 냉정하게 따릅니다. 감정보다 팩트가 먼저!', tag: '#원칙주의 #팩트중시' },
+    warm: { id: 'warm', emoji: '💖', name: '따뜻한 인정 판사', desc: '사정을 헤아려 소수 편에도 자주 서는 따뜻한 감수성의 소유자!', tag: '#인정많은 #감성판사' },
+    balance: { id: 'balance', emoji: '⚖️', name: '황금 밸런스 대법관', desc: 'A와 B를 고르게 오가며 다수 의견과도 균형을 잡습니다.', tag: '#밸런스 #팔색조' },
+    fire: { id: 'fire', emoji: '🔥', name: '사이다 직진 판사', desc: '생각보다 손이 먼저! A를 향해 사이다처럼 직진합니다.', tag: '#사이다 #직진' }
+  };
+
+  function computePersona(stats) {
+    stats = stats || {};
+    var total = Number(stats.total) || 0;
+    if (!total) return null;
+    var chooseA = Number(stats.choose_a) || 0;
+    var aRate = Math.round((chooseA / total) * 100);
+    var mp = Number(stats.match_pct) || 0;
+    var id;
+    if (mp >= 60 && aRate >= 55) id = 'ice';
+    else if (mp < 60 && aRate >= 55) id = 'fire';
+    else if (mp >= 60) id = 'balance';
+    else id = 'warm';
+    var p = PERSONAS[id];
+    return { id: p.id, emoji: p.emoji, name: p.name, desc: p.desc, tag: p.tag, a_rate: aRate, match_pct: mp, total: total };
+  }
+
+  function kstDay(sec) {
+    var d = new Date((Number(sec) || 0) * 1000 + 9 * 3600 * 1000);
+    return d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate();
+  }
+
+  // app.py compute_user_stats 와 같은 규칙(다수 일치·연속 적중) + 9계급·성향·활동일수
+  // counted === false 인 표(1일 상한 초과·0.8초 미만 초고속 연타)는 승급 통계에서 제외한다.
   function computeUserStats(votes, cases, uid) {
     var byId = {};
     cases.forEach(function (c) { byId[c.id] = c; });
@@ -98,11 +164,18 @@
     var total = 0;
     var matched = 0;
     var streak = 0;
+    var chooseA = 0;
+    var chooseB = 0;
+    var daySet = {};
     mine.forEach(function (v) {
       var c = byId[v.case_id];
       myVotes[v.case_id] = v.pick;
       if (!c) return;
+      if (v.counted === false) return;
       total += 1;
+      if (v.pick === 'A') chooseA += 1;
+      else if (v.pick === 'B') chooseB += 1;
+      if (v.created_at) daySet[kstDay(v.created_at)] = true;
       var agree = (c.votes_a === c.votes_b) ||
         (c.votes_a > c.votes_b && v.pick === 'A') ||
         (c.votes_b > c.votes_a && v.pick === 'B');
@@ -110,16 +183,55 @@
     });
 
     var pct = total ? Math.round((matched / total) * 100) : 0;
-    var tier = '신입 배심원';
-    if (total >= 20 && pct >= 70) tier = '상위 1% 눈치왕';
-    else if (total >= 12) tier = '대법관';
-    else if (total >= 6) tier = '수석 판사';
-    else if (total >= 2) tier = '열혈 배심원';
-
-    return {
-      stats: { total: total, matched: matched, match_pct: pct, streak: streak, tier: tier },
-      myVotes: myVotes
+    var activeDays = Object.keys(daySet).length;
+    if (total > 0 && activeDays === 0) activeDays = 1;
+    var stats = {
+      total: total, matched: matched, match_pct: pct, streak: streak,
+      choose_a: chooseA, choose_b: chooseB, active_days: activeDays
     };
+    var rank = computeRank(stats);
+    stats.tier = rank.display;
+    stats.rank = rank;
+    stats.persona = computePersona(stats);
+
+    return { stats: stats, myVotes: myVotes };
+  }
+
+  // 내 언어권(결과 화면 기준) vs 글로벌 비교 — 로컬 모드는 시드 글로벌 샘플임을 라벨로 명시
+  function globalCompare(c, localPctA, source) {
+    c = c || {};
+    var own = Math.max(0, Math.min(100, Math.round(Number(localPctA) || 0)));
+    if (source === 'supabase' && Number(c.global_votes) > 0) {
+      var g = Math.round((Number(c.global_votes_a) || 0) / Number(c.global_votes) * 100);
+      g = Math.max(0, Math.min(100, g));
+      return { own_pct: own, global_pct: g, label: '실시간 글로벌 집계', is_seed: false };
+    }
+    var s = String(c.id || 'x');
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997;
+    var offset = (h % 25) - 12;                      // -12 ~ +12 %p 시드 편차
+    var gp = Math.max(5, Math.min(95, own + offset));
+    return { own_pct: own, global_pct: gp, label: '시드 글로벌 샘플', is_seed: true };
+  }
+
+  // 오늘의 대법원 빅매치: 시드 중 표·댓글이 가장 뜨거운 1건(없으면 KST 날짜 기준 데일리 순환)
+  function pickBigMatch(cases, nowMs) {
+    var seeds = (cases || []).filter(function (c) { return c && c.created_by === 'system'; });
+    if (!seeds.length) seeds = (cases || []).slice();
+    if (!seeds.length) return null;
+    var best = null;
+    var bestScore = -1;
+    seeds.forEach(function (c) {
+      var score = (Number(c.votes_a) || 0) + (Number(c.votes_b) || 0) + (Number(c.comments) || 0) * 3;
+      if (score > bestScore || (score === bestScore && best && String(c.id) < String(best.id))) {
+        best = c;
+        bestScore = score;
+      }
+    });
+    if (bestScore > 0) return { id: best.id, score: bestScore, mode: 'hot' };
+    var kstDays = Math.floor(((Number(nowMs) || Date.now()) + 9 * 3600 * 1000) / 86400000);
+    var pick = seeds[Math.abs(kstDays) % seeds.length];
+    return { id: pick.id, score: 0, mode: 'daily' };
   }
 
   function buildVerdict(c) {
@@ -148,6 +260,52 @@
     else if (gap >= 30) desc = '총 ' + tot + '표 중 ' + Math.max(va, vb) + '표가 ' + win + '안을 택했어요. 대세는 ' + win + '안!';
     else desc = '총 ' + tot + '표 중 ' + Math.max(va, vb) + '표가 ' + win + '안. 반대편은 ' + Math.min(va, vb) + '표예요.';
     return { code: win, headline: win + '안 ' + wp + '% — ' + word, desc: desc };
+  }
+
+  // ── v1.2 3심제 (1심 지방법원 → 2심 고등법원 항소심 → 3심 대법원 상고심) ──
+  var SIM2_JURORS = 50;     // 2심: 기존 미참여 유저 50명 추가 소환 (테스트 모드 모의 배심원)
+  var SIM3_JURORS = 100;    // 3심: 전국 100명+ 추가 소환 (테스트 모드 모의 대법원 배심원)
+
+  function winnerOf(va, vb) {
+    va = Number(va) || 0; vb = Number(vb) || 0;
+    if (va + vb === 0) return 'NONE';
+    if (va === vb) return 'TIE';
+    return va > vb ? 'A' : 'B';
+  }
+  function flipWinner(prev, next) {
+    var valid = prev === 'A' || prev === 'B';
+    return valid && (next === 'A' || next === 'B') && prev !== next;
+  }
+  function hashStr(s) {
+    var h = 2166136261 >>> 0;
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+  // 항소·상고 시 모의 배심원 투표 시뮬레이션 (결정적: caseId + 심급 + 변론 → ±20%p 스윙)
+  function simulateJurors(caseId, level, note, va, vb, n) {
+    va = Number(va) || 0; vb = Number(vb) || 0;
+    level = Number(level) || 2;
+    n = Number(n) || (level >= 3 ? SIM3_JURORS : SIM2_JURORS);
+    var total = va + vb;
+    var baseA = total ? (va / total) * 100 : 50;
+    var seed = hashStr(String(caseId) + '|' + level + '|' + String(note || ''));
+    var swing = (seed % 41) - 20;                          // -20 ~ +20 %p
+    var targetA = Math.max(5, Math.min(95, Math.round(baseA + swing)));
+    var aAdd = Math.round(n * targetA / 100);
+    var bAdd = n - aAdd;
+    var prevWinner = winnerOf(va, vb);
+    var newWinner = winnerOf(va + aAdd, vb + bAdd);
+    return {
+      aAdd: aAdd, bAdd: bAdd, targetA: targetA, swing: swing,
+      prevWinner: prevWinner, newWinner: newWinner, reversed: flipWinner(prevWinner, newWinner)
+    };
+  }
+  function courtLevelOf(c) {
+    var lv = Number(c && c.courtLevel != null ? c.courtLevel : (c && c.court_level));
+    return lv >= 1 && lv <= 3 ? lv : 1;
   }
 
   // raw {cases, votes, comments} → 앱 공용 상태 형태
@@ -179,10 +337,26 @@
     var cases = raw.cases.map(function (c) {
       var va = voteA[c.id] || 0;
       var vb = voteB[c.id] || 0;
+      var lv = courtLevelOf(c);
+      var hist = Array.isArray(c.history) ? c.history : [];
+      var finalized = !!c.finalized;
+      var rev = !!c.reversed;
+      if (!finalized && hist.length) {
+        // 아직 확정 전이면 원심(직전 심급) 스냅샷 승자와 현재 집계를 비교해 역전 여부를 판정
+        var prevW = hist[hist.length - 1] && hist[hist.length - 1].winner;
+        rev = flipWinner(prevW, winnerOf(va, vb));
+      }
       return {
         id: c.id, cat: c.cat, q: c.q, ctx: c.ctx || '', a: c.a, b: c.b,
         created_by: c.created_by, created_at: Number(c.created_at) || 0, pinned: !!c.pinned,
         votes_a: va, votes_b: vb, total: va + vb, comments: commentCount[c.id] || 0,
+        global_votes: c.global_votes != null ? Number(c.global_votes) : null,
+        global_votes_a: c.global_votes_a != null ? Number(c.global_votes_a) : null,
+        courtLevel: lv,
+        appealNote: c.appealNote != null && c.appealNote !== '' ? c.appealNote : (c.appeal_note || ''),
+        finalized: finalized,
+        reversed: rev,
+        history: hist,
         is_user: c.created_by !== 'system',
         mine: c.created_by === uid
       };
@@ -253,6 +427,7 @@
       return x.cat < y.cat ? -1 : (x.cat > y.cat ? 1 : 0);
     });
 
+    var src = source || state.source || 'local';
     return {
       case: c,
       total_votes: tot,
@@ -261,7 +436,8 @@
       verdict: buildVerdict(c),
       category_stats: cats,
       comments: comments || [],
-      source: source || state.source || 'local'
+      global: globalCompare(c, pa, src),
+      source: src
     };
   }
 
@@ -289,14 +465,15 @@
     return st;
   }
 
-  function localVote(caseId, pick) {
+  function localVote(caseId, pick, opts) {
     var raw = readLocalRaw();
     var exists = raw.cases.some(function (c) { return c.id === caseId; });
     if (!exists) throw new Error('not_found');
     var uid = getUserId();
+    var counted = !(opts && opts.counted === false);
     // (case_id, user_id) 1표 — 다시 누르면 선택 변경 (app.py INSERT OR REPLACE 와 동일)
     raw.votes = raw.votes.filter(function (v) { return !(v.case_id === caseId && v.user_id === uid); });
-    raw.votes.push({ case_id: caseId, user_id: uid, pick: pick, created_at: nowSec() });
+    raw.votes.push({ case_id: caseId, user_id: uid, pick: pick, created_at: nowSec(), counted: counted });
     writeLocalRaw(raw);
     return localLoadState();
   }
@@ -309,7 +486,8 @@
     while (raw.cases.some(function (c) { return c.id === id; })) { ts += 1; id = 'u_' + (ts * 1000); }
     raw.cases.push({
       id: id, cat: p.cat, q: p.q, ctx: p.ctx || '', a: p.a, b: p.b,
-      created_by: uid, created_at: ts, pinned: false
+      created_by: uid, created_at: ts, pinned: false,
+      courtLevel: 1, appealNote: '', finalized: false, reversed: false, history: []
     });
     writeLocalRaw(raw);
     return { ok: true, id: id, state: localLoadState() };
@@ -350,6 +528,61 @@
     raw.cases.forEach(function (c) { if (c.id === caseId) c.pinned = !!pinned; });
     writeLocalRaw(raw);
     return localLoadState();
+  }
+
+  // v1.2 3심제 — 항소(1→2심) / 상고(2→3심 최종 확정)
+  function localAppeal(caseId, note) {
+    var raw = readLocalRaw();
+    var c = null;
+    raw.cases.forEach(function (x) { if (x.id === caseId) c = x; });
+    if (!c) throw new Error('not_found');
+    var lv = courtLevelOf(c);
+    if (lv >= 3 || c.finalized) return { ok: false, error: 'finalized' };
+    var nt = String(note || '').trim().slice(0, 90);
+    if (!nt) return { ok: false, error: 'empty_note' };
+    var va = 0, vb = 0;
+    raw.votes.forEach(function (v) {
+      if (v.case_id !== caseId) return;
+      if (v.pick === 'A') va += 1; else if (v.pick === 'B') vb += 1;
+    });
+    var prevWinner = winnerOf(va, vb);
+    var prevPctA = (va + vb) ? Math.round(va / (va + vb) * 100) : 0;
+    var nextLv = lv + 1;
+    var n = nextLv === 2 ? SIM2_JURORS : SIM3_JURORS;
+    var sim = simulateJurors(caseId, nextLv, nt, va, vb, n);
+    var newVa = va + sim.aAdd, newVb = vb + sim.bAdd;
+    var newWinner = sim.newWinner;
+    var reversed = flipWinner(prevWinner, newWinner);
+    // 직전 심급(원심) 판결 스냅샷 기록
+    if (!Array.isArray(c.history)) c.history = [];
+    c.history.push({ level: lv, winner: prevWinner, pct_a: prevPctA, total: va + vb, note: c.appealNote || '', ts: nowSec() });
+    // 모의 배심원 투표 (테스트 모드) — 실제 유저 표와 구분되는 user_id
+    var base = 'u_sim' + nextLv + '_' + String(caseId).replace(/[^a-z0-9]/gi, '').slice(-10);
+    var tsNow = nowSec();
+    for (var i = 0; i < sim.aAdd; i++) {
+      raw.votes.push({ case_id: caseId, user_id: base + '_a' + i, pick: 'A', created_at: tsNow, counted: true, simulated: true, court_level: nextLv });
+    }
+    for (var j = 0; j < sim.bAdd; j++) {
+      raw.votes.push({ case_id: caseId, user_id: base + '_b' + j, pick: 'B', created_at: tsNow, counted: true, simulated: true, court_level: nextLv });
+    }
+    c.courtLevel = nextLv;
+    c.appealNote = nt;
+    c.reversed = reversed;
+    if (nextLv === 3) {
+      c.finalized = true;
+      c.history.push({
+        level: 3, winner: newWinner, pct_a: Math.round(newVa / (newVa + newVb) * 100),
+        total: newVa + newVb, note: nt, ts: tsNow, ruling: reversed ? 'overturned' : 'affirmed'
+      });
+    } else {
+      c.finalized = false;
+    }
+    writeLocalRaw(raw);
+    return {
+      ok: true, id: caseId, courtLevel: nextLv, finalized: !!c.finalized, reversed: reversed,
+      finalRuling: nextLv === 3 ? (reversed ? 'overturned' : 'affirmed') : null,
+      added: n, state: localLoadState()
+    };
   }
 
   // ── SUPABASE mode (PostgREST over fetch) ──────────────────────────────────
@@ -400,7 +633,14 @@
       var cases = (parts[0] || []).map(function (r) {
         return {
           id: r.id, cat: r.cat, q: r.q, ctx: r.ctx || '', a: r.opt_a, b: r.opt_b,
-          created_by: r.created_by, created_at: Number(r.created_at) || 0, pinned: !!r.pinned
+          created_by: r.created_by, created_at: Number(r.created_at) || 0, pinned: !!r.pinned,
+          global_votes: r.global_votes != null ? Number(r.global_votes) : null,
+          global_votes_a: r.global_votes_a != null ? Number(r.global_votes_a) : null,
+          court_level: r.court_level != null ? Number(r.court_level) : 1,
+          appeal_note: r.appeal_note || '',
+          finalized: !!r.finalized,
+          reversed: !!r.reversed,
+          history: Array.isArray(r.history) ? r.history : []
         };
       });
       var votes = (parts[1] || []).map(function (r) {
@@ -494,6 +734,48 @@
     }).then(function () { return supabaseLoadState(); });
   }
 
+  // v1.2 3심제 (Supabase 모드) — 같은 시뮬레이션 규칙으로 항소/상고 반영
+  function supabaseAppeal(caseId, note) {
+    var nt = String(note || '').trim().slice(0, 90);
+    if (!nt) return Promise.reject(new Error('invalid_input'));
+    return supabaseLoadState().then(function (st) {
+      var c = null;
+      st.cases.forEach(function (x) { if (x.id === caseId) c = x; });
+      if (!c) throw new Error('not_found');
+      var lv = Number(c.courtLevel) || 1;
+      if (lv >= 3 || c.finalized) return { ok: false, error: 'finalized' };
+      var nextLv = lv + 1;
+      var n = nextLv === 2 ? SIM2_JURORS : SIM3_JURORS;
+      var sim = simulateJurors(caseId, nextLv, nt, c.votes_a, c.votes_b, n);
+      var prevWinner = winnerOf(c.votes_a, c.votes_b);
+      var prevPctA = c.total ? Math.round((c.votes_a / c.total) * 100) : 0;
+      var reversed = flipWinner(prevWinner, sim.newWinner);
+      var history = (c.history || []).slice();
+      history.push({ level: lv, winner: prevWinner, pct_a: prevPctA, total: c.total, note: c.appealNote || '', ts: nowSec() });
+      if (nextLv === 3) {
+        history.push({ level: 3, winner: sim.newWinner, total: c.total + n, note: nt, ts: nowSec(), ruling: reversed ? 'overturned' : 'affirmed' });
+      }
+      var rows = [];
+      var base = 'u_sim' + nextLv + '_' + String(caseId).replace(/[^a-z0-9]/gi, '').slice(-10);
+      var tsNow = nowSec();
+      for (var i = 0; i < sim.aAdd; i++) rows.push({ case_id: caseId, user_id: base + '_a' + i, pick: 'A', created_at: tsNow });
+      for (var j = 0; j < sim.bAdd; j++) rows.push({ case_id: caseId, user_id: base + '_b' + j, pick: 'B', created_at: tsNow });
+      return restFetch(CONFIG.TABLES.votes, {
+        method: 'POST', headers: { 'Prefer': 'return=minimal' }, body: rows
+      }).then(function () {
+        return restFetch(CONFIG.TABLES.cases + '?id=eq.' + encodeURIComponent(caseId), {
+          method: 'PATCH', headers: { 'Prefer': 'return=minimal' },
+          body: { court_level: nextLv, appeal_note: nt, finalized: nextLv === 3, reversed: reversed, history: history }
+        });
+      }).then(function () { return supabaseLoadState(); }).then(function (s2) {
+        return {
+          ok: true, id: caseId, courtLevel: nextLv, finalized: nextLv === 3, reversed: reversed,
+          finalRuling: nextLv === 3 ? (reversed ? 'overturned' : 'affirmed') : null, added: n, state: s2
+        };
+      });
+    });
+  }
+
   // ── public API ────────────────────────────────────────────────────────────
   function normalizePayload(p) {
     p = p || {};
@@ -510,6 +792,12 @@
     CONFIG: CONFIG,
     SEED_CASES: SEED_CASES,
     SEED_BASE_TS: SEED_BASE_TS,
+    RANKS: RANKS,
+    PERSONAS: PERSONAS,
+    computeRank: computeRank,
+    computePersona: computePersona,
+    globalCompare: globalCompare,
+    pickBigMatch: pickBigMatch,
 
     getMode: function () { return CONFIG.API_MODE === 'supabase' ? 'supabase' : 'local'; },
     getUserId: getUserId,
@@ -529,13 +817,13 @@
       });
     },
 
-    vote: function (caseId, pick) {
+    vote: function (caseId, pick, opts) {
       var mode = this.getMode();
       var cid = String(caseId || '').trim();
       var pk = String(pick || '').trim().toUpperCase();
       if (!cid || (pk !== 'A' && pk !== 'B')) return Promise.reject(new Error('invalid_input'));
       return Promise.resolve().then(function () {
-        return mode === 'supabase' ? supabaseVote(cid, pk) : localVote(cid, pk);
+        return mode === 'supabase' ? supabaseVote(cid, pk) : localVote(cid, pk, opts);
       });
     },
 
@@ -574,6 +862,22 @@
         return mode === 'supabase' ? supabaseSetPinned(cid, pinned) : localSetPinned(cid, pinned);
       });
     },
+
+    // v1.2 3심제: 항소(1→2심)·상고(2→3심) — 원심 스냅샷 기록 + 모의 배심원 50/100명 소환
+    appeal: function (caseId, note) {
+      var mode = this.getMode();
+      var cid = String(caseId || '').trim();
+      var nt = String(note || '').trim().slice(0, 90);
+      if (!cid) return Promise.reject(new Error('invalid_input'));
+      return Promise.resolve().then(function () {
+        return mode === 'supabase' ? supabaseAppeal(cid, nt) : localAppeal(cid, nt);
+      });
+    },
+    simulateJurors: simulateJurors,
+    winnerOf: winnerOf,
+    SIM2_JURORS: SIM2_JURORS,
+    SIM3_JURORS: SIM3_JURORS,
+    seedCases: seedCases,
 
     // 테스트/초기화용
     _resetLocal: function () {

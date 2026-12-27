@@ -1,8 +1,8 @@
 {
   "package": "revenue-kit/one-sec-judge-app",
   "generated_at": "2026-12-28 (KST)",
-  "total": 46,
-  "passed": 46,
+  "total": 94,
+  "passed": 94,
   "failed": 0,
   "results": [
     {
@@ -74,7 +74,7 @@
       "detail": []
     },
     {
-      "check": "4c. all $()/getElementById targets exist in index.html (61 refs)",
+      "check": "4c. all $()/getElementById targets exist in index.html (111 refs)",
       "ok": true,
       "detail": []
     },
@@ -96,8 +96,8 @@
       "check": "4f. CSS brace balance",
       "ok": true,
       "detail": {
-        "open": 150,
-        "close": 150
+        "open": 246,
+        "close": 246
       }
     },
     {
@@ -241,7 +241,7 @@
         "count": "1 / 12",
         "hint": "판결 화면 광고 0개 · 로컬 저장 모드(이 기기에만 저장)",
         "voters": "0",
-        "tier": "신입 배심원"
+        "tier": "시민 배심원"
       }
     },
     {
@@ -271,7 +271,7 @@
       }
     },
     {
-      "check": "10d. next case (2 / 12, c11) → tap B → 2 votes, tier 열혈 배심원, still 0 ad calls",
+      "check": "10d. next case (2 / 12, c11) → tap B → 2 votes, tier 시민 배심원 (v1.1 9계급: 0건~9건), still 0 ad calls",
       "ok": true,
       "detail": {
         "next": {
@@ -281,7 +281,7 @@
         "after": {
           "pctB": "100%",
           "votes": "2",
-          "tier": "열혈 배심원",
+          "tier": "시민 배심원",
           "match": "100%",
           "streak": "2",
           "title": "첫 판결 등록 완료! (B안 선택)",
@@ -434,7 +434,7 @@
         "prefer": "resolution=merge-duplicates,return=minimal",
         "body": {
           "case_id": "c01",
-          "user_id": "u_l_mjpan1fk354333",
+          "user_id": "u_l_mjpan1fk738337",
           "pick": "B",
           "created_at": 1766900000
         }
@@ -444,13 +444,13 @@
       "check": "11c. Supabase mode submitCase: POST osj_cases (opt_a/opt_b, created_by=uid, id u_…)",
       "ok": true,
       "detail": {
-        "id": "u_1766900000000_7244",
+        "id": "u_1766900000000_5035",
         "cat": "연인",
         "q": "질문",
         "ctx": "맥락",
         "opt_a": "선택A",
         "opt_b": "선택B",
-        "created_by": "u_l_mjpan1fk354333",
+        "created_by": "u_l_mjpan1fk738337",
         "created_at": 1766900000,
         "pinned": false
       }
@@ -460,7 +460,7 @@
       "ok": true,
       "detail": {
         "case_id": "c01",
-        "user_id": "u_l_mjpan1fk354333",
+        "user_id": "u_l_mjpan1fk738337",
         "side": "A",
         "body": "변론",
         "created_at": 1766900000
@@ -493,6 +493,591 @@
         "source": "local",
         "reqs": 0
       }
+    },
+    {
+      "check": "12a. v1.1 HTML elements (language switch ko/en/ja, big match banner, rank strip, daily cap, ticket chip, hot badge, judgment modal + SVG link, persona card, gate ticket) + data-i18n",
+      "ok": true,
+      "detail": {
+        "missing_ids": [],
+        "i18n_attrs": 16,
+        "lang_btns": [
+          "ko",
+          "en",
+          "ja"
+        ]
+      }
+    },
+    {
+      "check": "12b. #tabJudge (Voter) still has 0 ad/IAP/ticket-purchase/persona/judgment-overlay elements (only result + compare bar + judgment button)",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "12c. RANKS = 9-tier Korean court hierarchy (시민 배심원 → 재판연구원 → … → 대법관 → 👑 대법원장 15,000건·80%+·90일+, top 0.1%)",
+      "ok": true,
+      "detail": {
+        "got": [
+          [
+            "시민 배심원",
+            0,
+            0,
+            0
+          ],
+          [
+            "재판연구원",
+            10,
+            0,
+            0
+          ],
+          [
+            "단독판사",
+            50,
+            55,
+            0
+          ],
+          [
+            "배석판사",
+            150,
+            60,
+            0
+          ],
+          [
+            "부장판사",
+            400,
+            65,
+            0
+          ],
+          [
+            "지방법원장",
+            1000,
+            68,
+            0
+          ],
+          [
+            "고등법원장",
+            2500,
+            72,
+            0
+          ],
+          [
+            "대법관",
+            5000,
+            75,
+            30
+          ],
+          [
+            "대법원장",
+            15000,
+            80,
+            90
+          ]
+        ],
+        "topPct": 0.1
+      }
+    },
+    {
+      "check": "12d. computeRank boundary matrix (22 cases: votes/pct/active-days for all 9 tiers; 대법원장 needs 15,000·80%+·90일+; display 👑 대법원장)",
+      "ok": true,
+      "detail": {
+        "bad": [],
+        "top": {
+          "lv": 9,
+          "name": "대법원장",
+          "disp": "👑 대법원장",
+          "top": 0.1,
+          "next": null
+        }
+      }
+    },
+    {
+      "check": "12e. computePersona 4 types: 🧊 냉혹한 원칙주의 판사 / 🔥 사이다 직진 판사 / ⚖️ 황금 밸런스 대법관 / 💖 따뜻한 인정 판사 (+ locked when 0 votes)",
+      "ok": true,
+      "detail": [
+        "냉혹한 원칙주의 판사",
+        "사이다 직진 판사",
+        "황금 밸런스 대법관",
+        "따뜻한 인정 판사",
+        null
+      ]
+    },
+    {
+      "check": "12f. global compare: local → '시드 글로벌 샘플'(deterministic, 5~95 clamp) / supabase real global columns → '실시간 글로벌 집계' (580/1000 = 58%)",
+      "ok": true,
+      "detail": {
+        "a": {
+          "own_pct": 70,
+          "global_pct": 79,
+          "label": "시드 글로벌 샘플",
+          "is_seed": true
+        },
+        "b": {
+          "own_pct": 70,
+          "global_pct": 79,
+          "label": "시드 글로벌 샘플",
+          "is_seed": true
+        },
+        "c": {
+          "own_pct": 70,
+          "global_pct": 58,
+          "label": "실시간 글로벌 집계",
+          "is_seed": false
+        },
+        "d": {
+          "own_pct": 70,
+          "global_pct": 72,
+          "label": "시드 글로벌 샘플",
+          "is_seed": true
+        },
+        "e": {
+          "own_pct": 100,
+          "global_pct": 95,
+          "label": "시드 글로벌 샘플",
+          "is_seed": true
+        }
+      }
+    },
+    {
+      "check": "13a. fresh run: tier 시민 배심원 (1 / 9), next 재판연구원 · 판결 10건, 오늘 인정 판결 0/50, 무료 열람권 0장",
+      "ok": true,
+      "detail": {
+        "tier": "시민 배심원",
+        "rank": "시민 배심원",
+        "lvl": "1 / 9",
+        "next": "다음 📚 재판연구원 · 판결 10건",
+        "daily": "오늘 인정 판결 0/50",
+        "ticket": "🎟 무료 열람권 0장"
+      }
+    },
+    {
+      "check": "13b. 10 judgments: 오늘 인정 판결 10/50, 무료 열람권 1장 자동 지급(1일 최대 1장), tier 재판연구원(2/9), 지급 토스트, 0 ad calls",
+      "ok": true,
+      "detail": {
+        "daily": "오늘 인정 판결 10/50",
+        "ticket": "🎟 무료 열람권 1장",
+        "tk": "1",
+        "votes": "10",
+        "tier": "재판연구원",
+        "lvl": "2 / 9",
+        "next": "다음 ⚖️ 단독판사 · 판결 40건",
+        "toast": "🎉 오늘의 판결 10건 달성! 내 고민 결과 무료 열람권 1장이 지급됐어요.",
+        "adCalls": 0
+      }
+    },
+    {
+      "check": "13c. 11th judgment → 11/50 (ticket stays 1장: 1일 최대 1장) / re-vote same case → daily count unchanged, pick updated",
+      "ok": true,
+      "detail": {
+        "after11": {
+          "daily": "오늘 인정 판결 11/50",
+          "ticket": "🎟 무료 열람권 1장",
+          "votes": "11"
+        },
+        "revote": {
+          "daily": "오늘 인정 판결 11/50",
+          "ticket": "🎟 무료 열람권 1장",
+          "votes": "11",
+          "pick": "B"
+        }
+      }
+    },
+    {
+      "check": "13d. 51st judgment of the day → capped: vote is recorded (pick saved) but counted=false, 승급 카운트 11 유지, daily 50/50, '50건' 안내 토스트",
+      "ok": true,
+      "detail": {
+        "daily": "오늘 인정 판결 50/50",
+        "votes": "11",
+        "toast": "오늘 인정 판결 50건을 모두 채웠어요. 판결은 기록되고 승급 인정은 내일 이어져요.",
+        "pick": "A",
+        "adCalls": 0,
+        "counted": false
+      }
+    },
+    {
+      "check": "13e. anti-spam: tap 0.3s after card shown → not counted (0 votes, 0/50, '0.8초' toast, pick saved) / tap 0.9s after → counted (1 vote, 1/50)",
+      "ok": true,
+      "detail": {
+        "fast": {
+          "votes": "0",
+          "daily": "오늘 인정 판결 0/50",
+          "toast": "너무 빨라요! 0.8초 이상 보고 눌러야 승급에 인정돼요.",
+          "pick": "A"
+        },
+        "slow": {
+          "votes": "1",
+          "daily": "오늘 인정 판결 1/50",
+          "pick": "B"
+        }
+      }
+    },
+    {
+      "check": "14a. reveal cut 1~9: mine card shows '재판 진행 중 (5 / 10명 참여)' + 50% progress bar + friend share button (share text includes 10명); gate stage matches; ticket button hidden at 0장",
+      "ok": true,
+      "detail": {
+        "share": "[1초 판결] 약속 30분 늦은 친구, 먼저 간 내가 잘못?\nA: 기다려 주는 게 맞다\nB: 시간은 약속이다\n지금 5명 참여!",
+        "stage": "재판 진행 중 (5 / 10명 참여) · 10명이 모이면 1차 결과가 열려요"
+      }
+    },
+    {
+      "check": "14b. reveal cut: 10명 → '1차 결과 공개 가능' (mine card + gate stage) / 100명+ → '🏆 최종 확정 판결' badge",
+      "ok": true,
+      "detail": {
+        "g10": "1차 결과 공개 가능 · 보상형 광고 1회 또는 무료 열람권으로 공개",
+        "g100": "🏆 최종 확정 판결 · 최종 확정 판결!"
+      }
+    },
+    {
+      "check": "14c. gate with 1 free ticket: ticket button visible ('보유 1장') → use → detail opens with NO ad call, ticket 0장, unlocked saved; detail shows 최종 확정 판결 + 한국 vs 글로벌(시드 샘플) + 판결문 버튼",
+      "ok": true,
+      "detail": {
+        "missing": [],
+        "gt": "🎟 무료 열람권 사용해서 바로 보기 (보유 1장)"
+      }
+    },
+    {
+      "check": "14d. detail view → 판결문 발급 also works for my case (사건번호 · 주문 · 배심원 100명)",
+      "ok": true,
+      "detail": "<div class=\"jc-court\">대한민국 대법원 판결문</div><div class=\"jc-seal\">⚖️</div><div class="
+    },
+    {
+      "check": "15a. 🔥 초접전 badge: 50:50 → visible ('🔥 초접전! 박빙') / after 1 vote 55:45 (10%p boundary) → still visible; isCloseRace [45/55,55/45,56/44,0/0,1/0,10/10] = [T,T,F,F,F,T]",
+      "ok": true,
+      "detail": {
+        "badge": {
+          "badgeHidden": false,
+          "badge": "🔥 초접전! 박빙",
+          "boundary": "5/5"
+        },
+        "pure": [
+          true,
+          true,
+          false,
+          false,
+          false,
+          true
+        ]
+      }
+    },
+    {
+      "check": "15b. tie → my 1 vote → '⚡ 당신의 1표로 판세가 뒤집혔습니다!' toast, result 55% + compare bar (한국 vs 글로벌 · 시드 글로벌 샘플), 0 ad calls",
+      "ok": true,
+      "detail": {
+        "toast": "⚡ 당신의 1표로 판세가 뒤집혔습니다!",
+        "title": "다수결 일치! (A안 55%)"
+      }
+    },
+    {
+      "check": "15c. non-close race (62:38) → badge hidden; 📜 판결문: modal card (사건번호 #OSJ-C12 · 주문 A 승소 (62%) · 배심원 13명 · 한 줄 총평) + inline textarea + SVG data URL download + copy fallback toast + close",
+      "ok": true,
+      "detail": {
+        "card_miss": [],
+        "text_miss": [],
+        "dl": "onesec-judgment-c12.svg"
+      }
+    },
+    {
+      "check": "16a. 🌍 language switch ko→en→ja→ko: core UI text swaps instantly (⚖️ Judge / ⚖️ 判決する), html lang + localStorage saved, hint localized, case content stays",
+      "ok": true,
+      "detail": {
+        "en": "⚖️ Judge / 0 ads on the voting screen · Local mode (saved on this device)",
+        "ja": "⚖️ 判決する",
+        "ko": "⚖️ 판결하기"
+      }
+    },
+    {
+      "check": "16b. i18n dictionaries: ko/en/ja have identical key sets (>= 15 core UI keys each)",
+      "ok": true,
+      "detail": {
+        "n": 84
+      }
+    },
+    {
+      "check": "17a. 내 판사 성향 card locked at 0 votes ('0 / 5건 · 정식 기준 20건'), overlay locked message; after 5 A votes → 🧊 냉혹한 원칙주의 판사 preview ('미리보기 · 정식 기준 20건') + share text, 0 ad calls",
+      "ok": true,
+      "detail": {
+        "locked": "🔒 0 / 5건",
+        "unlocked": {
+          "title": "냉혹한 원칙주의 판사",
+          "sub": "미리보기 · 판결 5건 분석 (정식 기준 20건)",
+          "btn": "🎭 성향 카드 보기",
+          "emoji": "🧊"
+        }
+      }
+    },
+    {
+      "check": "18a. big match banner: visible, '🔥 오늘의 대법원 빅매치' + hottest seed question (daily rotate when no votes) + '21:00' countdown HH:MM:SS ticking down; tap → jumps to that case",
+      "ok": true,
+      "detail": {
+        "timer": "⏳ 오늘 21:00 06:26:40",
+        "after1s": "⏳ 오늘 21:00 06:26:38",
+        "id": "c10"
+      }
+    },
+    {
+      "check": "18b. hottest seed auto-selected: c03 gets 30 votes + 2 comments → big match switches to c03 (mode hot, score 36); tap jumps to c03",
+      "ok": true,
+      "detail": {
+        "id": "c03",
+        "q": "결혼식 축의금, 3년 연락 없던 친구가 모바일 청첩장만 보냄",
+        "mode": "hot",
+        "score": 36
+      }
+    },
+    {
+      "check": "19a. [3심제 모델] 12 seed cases carry courtLevel=1 / appealNote='' / finalized=false / reversed=false / history=[]; Voter card top shows 심급 배지 '1심 지방법원' & appealNoteBox hidden",
+      "ok": true,
+      "detail": {
+        "all": true,
+        "n": 12,
+        "badge": "1심 지방법원",
+        "noteHidden": true,
+        "cls1": true
+      }
+    },
+    {
+      "check": "19b. [1심 상세] 내 고민 상세(1심 결과, A4:B6)에 '1심 지방법원' 배지 + [항소하기 · 2심 고등법원] 버튼(data-act=appeal) — 아직 상고 버튼 없음",
+      "ok": true,
+      "detail": 1
+    },
+    {
+      "check": "19c. [항소 시트] [항소하기] → 2심 고등법원 시트(추가 변론 1줄 프롬프트, 인지대 단계 숨김); 빈 변론 제출 → '추가 변론을 한 줄 입력해 주세요.' 오류, courtLevel 1 유지",
+      "ok": true,
+      "detail": {
+        "ap0": {
+          "visible": true,
+          "badge": "⚖️ 항소하기 · 2심 고등법원",
+          "title": "2심 항소심",
+          "prompt": "억울한 점 한 줄 추가 변론을 적어 주세요.",
+          "feeHidden": true,
+          "lvl": 1
+        },
+        "ap1": {
+          "msg": "추가 변론을 한 줄 입력해 주세요.",
+          "visible": true,
+          "lvl": 1,
+          "feeHidden": true
+        }
+      }
+    },
+    {
+      "check": "19d. [인지대 안내] 추가 변론 입력 → 2심 인지대 단계: '2심 항소 인지대' + '보상형 광고 2회'·'500원'·'무료 체험' + [무료 체험으로 항소 진행] — 확정 전 courtLevel 1 유지, 광고 호출 0",
+      "ok": true,
+      "detail": {
+        "feeVisible": true,
+        "step1Hidden": true,
+        "feeTitle": "2심 항소 인지대",
+        "feeDesc": "보상형 광고 2회 또는 항소 인지대 500원 · 테스트 모드에서는 무료 체험으로 진행돼요. (모의 배심원 50명 추가 소환)",
+        "payLabel": "무료 체험으로 항소 진행",
+        "lvl": 1,
+        "adCalls": 0
+      }
+    },
+    {
+      "check": "19e. [2심 승격] 무료 체험으로 항소 확정 → courtLevel 2, appealNote 저장, finalized false, 1심 스냅샷 history[0]=B, 모의 배심원 50명 추가(총 60표) → 역전 시 reversed=true + '⚖️ 항소심 역전!' 배지 · 상세에 '2심 항소심' + [상고하기 · 3심 대법원] 버튼 · 토스트 '항소 접수 완료' · 광고 0",
+      "ok": true,
+      "detail": {
+        "note": "항소 변론 3",
+        "c": {
+          "lv": 2,
+          "note": "항소 변론 3",
+          "fin": false,
+          "rev": true,
+          "total": 60,
+          "va": 31,
+          "vb": 29,
+          "hist": 1
+        },
+        "sim_ok": true,
+        "toast": "항소 접수 완료! 2심 고등법원에서 재심합니다."
+      }
+    },
+    {
+      "check": "19f. [판결하기 카드] 2심 사건 → 심급 배지 '2심 항소심' + 추가 변론 박스 표시(내용=항소 변론, 라벨 '추가 변론') / 1심 시드 사건 → '1심 지방법원' + 변론 박스 숨김",
+      "ok": true,
+      "detail": {
+        "v1": "2심 항소심",
+        "v0": "1심 지방법원"
+      }
+    },
+    {
+      "check": "19g. [상고 시트] 2심 결과 후 [상고하기 · 3심 대법원] → 시트 제목 '3심 대법원'·'최후 추가 변론' 프롬프트 → 3심 인지대 안내('1,100원'·'보상형 광고 3회'·'무료 체험') + [무료 체험으로 상고 진행] · 확정 전 courtLevel 2 유지 · 광고 0",
+      "ok": true,
+      "detail": {
+        "sp0": {
+          "visible": true,
+          "badge": "🏛️ 상고하기 · 3심 대법원",
+          "title": "3심 대법원",
+          "prompt": "최후 추가 변론 한 줄을 적어 주세요."
+        },
+        "fee": "3심 상고 인지대"
+      }
+    },
+    {
+      "check": "19h. [3심 최종 확정 · 파기환송] 상고 확정 → courtLevel 3 · finalized true · reversed true · 모의 대법원 배심원 100명+(총 160표) · history 3심급 기록 · 🏛️ 대법원 최종 판결문 자동 발급(대한민국 대법원 판결문 · 파기환송 · 배심원 160명) · 상세에 '💥 파기환송 대역전!'+[최종 확정 · 항소 불가] · 광고 0",
+      "ok": true,
+      "detail": {
+        "c": {
+          "lv": 3,
+          "note": "최후 변론 0",
+          "fin": true,
+          "rev": true,
+          "total": 160,
+          "hist": 3
+        },
+        "toast": "상고 접수 완료! 대법원이 최종 선고합니다.",
+        "jVisible": true
+      }
+    },
+    {
+      "check": "19i. [항소 불가] 최종 확정 후 [항소] 시도 → 시트 열리지 않고 토스트 '최종 확정 · 항소 불가' · DataAdapter.appeal() 도 {ok:false, error:'finalized'} 반환 · courtLevel 3 유지",
+      "ok": true,
+      "detail": {
+        "overlayHidden": true,
+        "toast": "최종 확정 · 항소 불가",
+        "lv": 3,
+        "fin": {
+          "ok": false,
+          "error": "finalized"
+        }
+      }
+    },
+    {
+      "check": "19j. [2심 비역전] A 70% 우세 사건 항소 → 모의 배심원 50명 후에도 판세 유지 → reversed=false, finalized=false, '⚖️ 항소심 진행 중' 배지(역전 배지 없음), total 60",
+      "ok": true,
+      "detail": {
+        "lv": 2,
+        "rev": false,
+        "fin": false,
+        "total": 60
+      }
+    },
+    {
+      "check": "19k. [3심 최종 확정 · 기각] 상고 후 판세 그대로 → finalized true · reversed false · '기각(원심 확정)' 선고 · 판결문 카드에 기각(원심 확정) + '⚖️ 기각 · 원심 확정' 배지 · [최종 확정 · 항소 불가] · 광고 0",
+      "ok": true,
+      "detail": {
+        "c": {
+          "lv": 3,
+          "rev": false,
+          "fin": true,
+          "total": 160
+        },
+        "toast": "상고 접수 완료! 대법원이 최종 선고합니다."
+      }
+    },
+    {
+      "check": "19l. 3심제 전체 흐름(1심→2심→3심 × 2사건) 광고 호출 총 0회 (Voter·작성자 모두 광고 0) — 테스트 모드 무료 체험 전환",
+      "ok": true,
+      "detail": {
+        "adCalls": 0
+      }
+    },
+    {
+      "check": "20a. 🇰🇷 ko 판결문 = '대한민국 대법원 판결문' 양식 (사건번호 · 주문 · 이유 · 배심원 13명 · 직인) — 모달 카드 + 텍스트 복사 + SVG 모두 동일 양식",
+      "ok": true,
+      "detail": {
+        "card_miss": [],
+        "text_miss": []
+      }
+    },
+    {
+      "check": "20b. 🇺🇸 en 판결문 = 'SUPREME COURT VERDICT' 양식 (CASE NO. · RULING · OPINION · JURY SEAL · JURY OF 13 · A WINS (62%)) — 카드·텍스트·SVG",
+      "ok": true,
+      "detail": {
+        "card_miss": [],
+        "text_miss": []
+      }
+    },
+    {
+      "check": "20c. 🇯🇵 ja = '最高裁判所 判決書'(事件番号·主文·理由·判決印·陪審員 13名) / 🇪🇸 es = 'SENTENCIA DEL TRIBUNAL'(EXPEDIENTE·FALLO·MOTIVOS·SELLO·JURADO DE 13) — 모달·텍스트·SVG 전환",
+      "ok": true,
+      "detail": {
+        "ja": [],
+        "es": []
+      }
+    },
+    {
+      "check": "20d. 🇨🇳 zh-CN = '最高法院判决书'(案号·主文·理由) / 🇹🇼 zh-TW = '最高法院判決書'(案號·主文·理由) — 간체/번체 판결문 양식 분리 + 카드·텍스트·SVG",
+      "ok": true,
+      "detail": {
+        "zh-CN": [],
+        "zh-TW": []
+      }
+    },
+    {
+      "check": "20e. 기타 언어 = 'GLOBAL COURT VERDICT' 국제 표준 템플릿 + 해당 언어 라벨 (fr: DOSSIER N°·DISPOSITIF·MOTIFS·SCEAU / ru: ДЕЛО №·РЕЗОЛЮТИВНАЯ ЧАСТЬ·ОСНОВАНИЯ / ar: رقم القضية·المنطوق·الأسباب + SVG direction=rtl)",
+      "ok": true,
+      "detail": {
+        "fr": [],
+        "ru": [],
+        "ar": []
+      }
+    },
+    {
+      "check": "20f. 최종 확정 판결문 양식(en): 파기환송 사건 = 'SUPREME COURT VERDICT' + 'RULING' + 'OVERTURNED · ...' / 기각 사건 = 'AFFIRMED · ...' (원심 확정/파기환송 분기)",
+      "ok": true,
+      "detail": {
+        "rev": "<div class=\"jc-court\">SUPREME COURT VERDICT</div><div class=\"jc-seal\">⚖️</div><div class=\"jc-no\">CASE NO. #OSJ-U-1766900"
+      }
+    },
+    {
+      "check": "21a. 15개 언어 사전 완전성: OSJ.I18N = ko,en,ja,zh-CN,zh-TW,es,pt,fr,de,id,vi,th,hi,ar,ru (15개) · 모든 언어 키 집합 동일 · 빈 값 0 · 탭/버튼/계급(rank1~9)/결과/판결문 헤더/항소 버튼 키 69종 전부 포함 (총 84키)",
+      "ok": true,
+      "detail": {
+        "langs": 15,
+        "keys": 84,
+        "missing": [],
+        "sameSets_bad": [],
+        "empty": []
+      }
+    },
+    {
+      "check": "21b. 아랍어(ar) 선택 → <html lang='ar' dir='rtl'> 자동 전환 + 탭 '⚖️ احكم'·브랜드 'حكم في ثانية'·심급 배지 아랍어·계급 'محلف مواطن'·힌트 아랍어·localStorage 저장·드롭다운 동기화 / ru 선택 → dir='ltr' / en → dir='ltr'",
+      "ok": true,
+      "detail": {
+        "ar": "⚖️ احكم / rtl",
+        "ru": "⚖️ Судить"
+      }
+    },
+    {
+      "check": "21c. navigator.language 자동 감지: ko-KR→ko · ar-SA→ar(dir=rtl) · zh-TW→zh-TW · zh-Hans-CN→zh-CN · pt-BR→pt · fr-FR→fr · vi-VN→vi · 미지원 xx→ko / 저장된 언어(vi)가 기기 언어(en-US)보다 우선",
+      "ok": true,
+      "detail": {
+        "bad": [],
+        "saved": {
+          "st": "vi",
+          "lang": "vi",
+          "tab": "⚖️ Phán quyết"
+        }
+      }
+    },
+    {
+      "check": "21d. 상단 15개 언어 드롭다운(#langSelect <option> 15개 = 15개 코드와 일치) → change 이벤트로 즉시 전환: de → 탭 '⚖️ Urteilen'·브랜드 '1-Sek-Urteil'·'📋 Meine Fälle'·'0 Werbung' 힌트 / hi → '⚖️ फ़ैसला करें'·'1-सेकंड फ़ैसला'",
+      "ok": true,
+      "detail": {
+        "opts": 15,
+        "de": "⚖️ Urteilen",
+        "hi": "⚖️ फ़ैसला करें"
+      }
+    },
+    {
+      "check": "21e. 15개 언어 전수 즉시 전환 (ko→en→ja→zh-CN→zh-TW→es→pt→fr→de→id→vi→th→hi→ar→ru): 각 언어 html lang 일치 · dir(ar만 rtl) · 브랜드/판결하기 탭이 해당 사전 값으로 교체 · localStorage 저장",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "21f. sw.js 캐시 버전 = 'one-sec-judge-shell-v3' (v1.2 배포 시 이전 셸 캐시 무효화)",
+      "ok": true,
+      "detail": {
+        "v3": true
+      }
+    },
+    {
+      "check": "21g. [광고 0 원칙 유지] #tabJudge에는 심급 배지·추가 변론 박스만 있고 광고/잠금/IAP/항소시트 요소 0개 · 항소·상고 함수(openAppeal/appealNext/appealConfirm) 안에 RewardAd 호출 0 · 3심제 전체 런타임 광고 호출 0회",
+      "ok": true,
+      "detail": {
+        "leaked": [],
+        "appeal_ad_leak": [],
+        "ad19": 0
+      }
     }
   ],
   "runtime": {
@@ -505,7 +1090,7 @@
       "count": "1 / 12",
       "hint": "판결 화면 광고 0개 · 로컬 저장 모드(이 기기에만 저장)",
       "voters": "0",
-      "tier": "신입 배심원"
+      "tier": "시민 배심원"
     },
     "voterVoteA": {
       "show": true,
@@ -532,7 +1117,7 @@
       "after": {
         "pctB": "100%",
         "votes": "2",
-        "tier": "열혈 배심원",
+        "tier": "시민 배심원",
         "match": "100%",
         "streak": "2",
         "title": "첫 판결 등록 완료! (B안 선택)",
@@ -555,7 +1140,7 @@
     "others": {
       "voters": "4",
       "adCalls": 0,
-      "mineHtml": "<div class=\"mine-card\"><div class=\"mine-meta\"><span class=\"cat-pill\">직장</span><span class=\"mine-date\">2025.12.28</span></div><div class=\"mine-q\">회식비 더치페이, 안주 적게 먹은 사람도 N분의 1?</div><div class=\"mine-opt\"><span class=\"side-tag A\">A</span>먹은 만큼 계산</div><div class=\"mine-opt\"><span class=\"side-tag B\">B</span>그냥 N분의 1</div><button class=\"btn gold block\" type=\"button\" data-act=\"open\" data-id=\"u_1766900000000\">🔒 상세 결과 보기 <small>보상형 광고 1회</small></button></div>"
+      "mineHtml": "<div class=\"mine-card\"><div class=\"mine-meta\"><span class=\"cat-pill\">직장</span><span class=\"mine-date\">2025.12.28</span></div><div class=\"mine-court\"><span class=\"court-badge court-1\">1심 지방법원</span></div><div class=\"mine-q\">회식비 더치페이, 안주 적게 먹은 사람도 N분의 1?</div><div class=\"mine-opt\"><span class=\"side-tag A\">A</span>먹은 만큼 계산</div><div class=\"mine-opt\"><span class=\"side-tag B\">B</span>그냥 N분의 1</div><div class=\"reveal-line\"><span class=\"reveal-badge pending\">재판 진행 중 (3 / 10명 참여)</span><span class=\"reveal-count\">3명 참여</span></div><div class=\"reveal-bar\"><div class=\"reveal-fill\" style=\"width:30%\"></div></div><button class=\"btn block\" type=\"button\" data-act=\"share-mine\" data-id=\"u_1766900000000\">📣 친구에게 공유해 판결 받기</button><button class=\"btn gold block\" type=\"button\" data-act=\"open\" data-id=\"u_1766900000000\">🔒 상세 결과 보기 <small>보상형 광고 1회</small></button></div>"
     },
     "gate": {
       "gateVisible": true,
@@ -591,6 +1176,6 @@
         "readyClass": true
       }
     },
-    "detailHtmlLen": 1873
+    "detailHtmlLen": 2798
   }
 }

@@ -73,13 +73,30 @@ python3 -m http.server 8080 --directory www
 
 ---
 
+## 3-B. v1.2 기능 — 3심제 · 나라별 판결문 · 15개 언어 (2026-12-28)
+
+- **3심제 (`1심 지방법원 → 2심 고등법원 항소심 → 3심 대법원 상고심`)** — 사건 작성자(내 고민 상세)만:
+  - 각 사건에 `courtLevel`(1/2/3) · `appealNote`(추가 변론 1줄) · `finalized`(3심 최종 확정) · `reversed`(원심 대비 역전) · `history`(심급별 판결 스냅샷) 필드.
+  - 1심 결과를 연 상세 화면 아래 **[⚖️ 항소하기 · 2심 고등법원]** → 억울한 점 1줄 추가 변론 → 인지대 안내(보상형 광고 2회 또는 500원 · **테스트 모드 무료 체험**) → `courtLevel: 2`, **`⚖️ 항소심 역전!`**(판세 뒤집힘) 또는 **`⚖️ 항소심 진행 중`** 배지.
+  - 2심 결과 후 **[🏛️ 상고하기 · 3심 대법원]** → 최후 추가 변론 1줄 → 3심 인지대 안내(1,100원·친구 3명·보상형 광고 3회 · **테스트 모드 무료 체험**) → `courtLevel: 3` + `finalized: true`, **`기각(원심 확정)`** 또는 **`💥 파기환송 대역전!`** 선고 → 더 이상 항소 불가(UI + `DataAdapter.appeal()` 이중 차단) → **대법원 최종 판결문 자동 발급**.
+  - 테스트/로컬 모드에서는 2심 때 **모의 배심원 50명**, 3심 때 **모의 대법원 배심원 100명+** 를 결정적(사건 id+심급+변론 해시, ±20%p 스윙)으로 소환해 표를 채웁니다(`user_id: u_sim2_…/u_sim3_…`, `simulated: true`). Supabase 실서버 모드도 같은 규칙으로 투표·케이스 컬럼을 갱신합니다.
+  - `⚖️ 판결하기` 카드 상단에 심급 배지(`1심 지방법원` / `2심 항소심` / `3심 대법원`), 2·3심 사건에는 **추가 변론 박스**가 함께 표시됩니다.
+- **나라별 실제 법원 판결문 양식** — 현재 언어에 따라 모달 카드 · 텍스트 복사 · SVG 카드가 자동 전환:
+  - 🇰🇷 `ko` 대한민국 대법원 판결문(사건번호·주문·이유·배심원 N명·직인) / 🇺🇸 `en` SUPREME COURT VERDICT(CASE NO.·RULING(AFFIRMED/OVERTURNED)·OPINION·JURY SEAL) / 🇯🇵 `ja` 最高裁判所 判決書(事件番号·主文·理由·判決印) / 🇪🇸 `es` SENTENCIA DEL TRIBUNAL(EXPEDIENTE·FALLO·MOTIVOS·SELLO) / 🇨🇳 `zh-CN` 最高法院判决书(案号·主文·理由) / 🇹🇼 `zh-TW` 最高法院判決書(案號·主文·理由) / 그 외 9개 언어는 `GLOBAL COURT VERDICT` 국제 표준 + 해당 언어 라벨.
+- **15개 주요 언어 UI 틀** — `ko, en, ja, zh-CN, zh-TW, es, pt, fr, de, id, vi, th, hi, ar, ru` 사전 84키(탭·버튼·계급 9단계·결과·판결문 헤더·항소/상고·인지대 안내) × 15언어.
+  - `ar`(아랍어) 선택 시 `<html dir="rtl">` 자동 전환(그 외 `ltr`), `navigator.language` 자동 감지, 상단에 3개 빠른 버튼(한/영/일) + **15개 언어 드롭다운**(`#langSelect`), 선택은 `localStorage(osj_lang_v1)` 저장.
+  - `sw.js` 캐시 버전 `one-sec-judge-shell-v3`.
+- **광고 원칙 그대로**: `⚖️ 판결하기`(Voter) 탭은 1심·2심·3심 어디서나 광고·잠금·IAP 요소 **0개**(항소·상고 시트/인지대 안내는 `내 고민` 상세에서만, 테스트 모드 무료 체험 · 광고 호출 0).
+
+---
+
 ## 4. 검증 결과
 
 ```bash
 python3 revenue-kit/one-sec-judge-app/validate.py --json revenue-kit/one-sec-judge-app/validation-report.json
 ```
 
-- **46/46 checks PASS** (0 failed) — 결과 원문: `validation-report.json`
+- **94/94 checks PASS** (0 failed) — v1.0(46) + v1.1(23) + **v1.2(25: `19a`~`19l` 3심제, `20a`~`20f` 나라별 판결문, `21a`~`21g` 15개 언어·RTL·드롭다운·sw v3·Voter 광고 0)** — 결과 원문: `validation-report.json`
 - 정적: 필수 파일 22개, `capacitor.config.json`(appId/appName/webDir), `package.json`, `manifest.webmanifest`, JS 문법(esprima) 4개 파일, HTML 태그 밸런스·중복 id 0·`$()`/`getElementById` 60개 참조 전부 존재, `<canvas>` 0개, 스크립트 로드 순서, PWA/iOS 메타, **#tabJudge 광고 요소 0개**, 시드 12건 `app.py`와 완전 일치, 이미지 해상도/모드(512/180/1024×500/192/maskable), 개인정보처리방침(한/영·연락처·AdMob·Supabase·1,100원·외부 리소스 없음), CI YAML 2개 파싱, Android 패치 스크립트 **드라이런**(시크릿 없음→debug 서명, 있음→release 서명, VIBRATE·portrait·app_name·AdMob meta-data).
 - 런타임(QuickJS + DOM 시뮬레이션): 첫 로드(시드 12건, 최신 `c12` 먼저), Voter A 투표→결과·통계·광고 0회, 다음 사건 B 투표→`열혈 배심원`, 한 줄 변론·공유(광고 0회), 사연 접수(빈 값 오류→성공→내 고민 잠긴 카드), 다른 이용자 3표(A2:B1)+변론 2개 반영, 잠금 시트(광고/1,100원/나중에), **보상형 3초 카운트다운**(0%→50%→100%, 1.5초 중간 클릭 무시, 3초 후 '보상 받고 닫기'), 상세 결과(A 67% : B 33%·유형별 통계·댓글 전체 2개·세션 저장), 재열람 시 광고 생략, IAP 안내 시트, no-ads pass 시 광고 생략, **전체 실행 광고 호출 총 1회**, Supabase 모드(3개 GET·upsert POST·submit·comment·detail·local 복귀 0요청).
 - 에셋 재생성: `python3 revenue-kit/one-sec-judge-app/scripts/make-assets.py`
@@ -244,6 +261,13 @@ insert into osj_cases (id, cat, q, ctx, opt_a, opt_b, created_by, created_at, pi
 ('c11','친구','10년 지기 친구가 차 빌려 달라고 함 (보험은 내 이름)','근교 2시간 거리 당일치기','믿으니까 흔쾌히 빌려 준다','사고 나면 우정 끝, 정중히 거절','system',1735340010,false),
 ('c12','연인','데이트 중 상대가 10분마다 주식·코인 시세 확인함','밥 먹는 동안에도 휴대폰 힐끔','중요한 타이밍일 수 있으니 이해','데이트 땐 폰 내려놓자고 요청','system',1735340011,false)
 on conflict (id) do nothing;
+
+-- v1.2 3심제(1심 → 2심 항소심 → 3심 대법원) 컬럼 — 기존 테이블이 있으면 한 번만 실행
+alter table osj_cases add column if not exists court_level int  not null default 1;
+alter table osj_cases add column if not exists appeal_note text not null default '';
+alter table osj_cases add column if not exists finalized   boolean not null default false;
+alter table osj_cases add column if not exists reversed    boolean not null default false;
+alter table osj_cases add column if not exists history     jsonb   not null default '[]'::jsonb;
 ```
 
 > 참고: 익명 앱이라 anon 키로 누구나 사연·투표·변론을 insert할 수 있는 정책입니다(로그인 없음). 스팸·욕설 대응(신고·숨김, 또는 Supabase Edge Function 검열)은 운영 시작 후 다듬으면 됩니다.
