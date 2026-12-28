@@ -1,8 +1,8 @@
 {
   "package": "revenue-kit/one-sec-judge-app",
   "generated_at": "2026-12-28 (KST)",
-  "total": 94,
-  "passed": 94,
+  "total": 101,
+  "passed": 101,
   "failed": 0,
   "results": [
     {
@@ -74,7 +74,7 @@
       "detail": []
     },
     {
-      "check": "4c. all $()/getElementById targets exist in index.html (111 refs)",
+      "check": "4c. all $()/getElementById targets exist in index.html (112 refs)",
       "ok": true,
       "detail": []
     },
@@ -222,12 +222,12 @@
     {
       "check": "9b. CI patch dry-run (no secrets → debug signing, VIBRATE, portrait, app_name, AdMob meta-data)",
       "ok": true,
-      "detail": "[ok] AndroidManifest.xml: AdMob APPLICATION_ID meta-data = ca-app-pub-3940256099942544~3347511713 | [ok] AndroidManifest.xml: VIBRATE + portrait | [ok] strings.xml app_name = 1초 판결 | [ok] app/build.gradle patched, signing = debug key (CI verification only — add ANDROID_KEYSTORE_* secrets for Play up"
+      "detail": "[ok] AndroidManifest.xml: AdMob APPLICATION_ID meta-data = ca-app-pub-3940256099942544~3347511713 | [ok] AndroidManifest.xml: VIBRATE + portrait | [ok] strings.xml app_name = 1초 판결 | [warn] android-assets/icons not found — Capacitor default launcher icon kept | [ok] app/build.gradle patched, signing"
     },
     {
       "check": "9c. CI patch dry-run (keystore secrets → release signingConfig)",
       "ok": true,
-      "detail": "[ok] AndroidManifest.xml: AdMob APPLICATION_ID meta-data = ca-app-pub-3940256099942544~3347511713 | [ok] AndroidManifest.xml: VIBRATE + portrait | [ok] strings.xml app_name = 1초 판결 | [ok] app/build.gradle patched, signing = upload keystore (ANDROID_KEYSTORE_BASE64 secret)"
+      "detail": "[ok] AndroidManifest.xml: AdMob APPLICATION_ID meta-data = ca-app-pub-3940256099942544~3347511713 | [ok] AndroidManifest.xml: VIBRATE + portrait | [ok] strings.xml app_name = 1초 판결 | [warn] android-assets/icons not found — Capacitor default launcher icon kept | [ok] app/build.gradle patched, signing"
     },
     {
       "check": "10a. initial load: 12 seed cases, ORDER BY created_at DESC → c12 first, 1 / 12",
@@ -434,7 +434,7 @@
         "prefer": "resolution=merge-duplicates,return=minimal",
         "body": {
           "case_id": "c01",
-          "user_id": "u_l_mjpan1fk738337",
+          "user_id": "u_l_mjpan1fk974497",
           "pick": "B",
           "created_at": 1766900000
         }
@@ -444,13 +444,13 @@
       "check": "11c. Supabase mode submitCase: POST osj_cases (opt_a/opt_b, created_by=uid, id u_…)",
       "ok": true,
       "detail": {
-        "id": "u_1766900000000_5035",
+        "id": "u_1766900000000_4995",
         "cat": "연인",
         "q": "질문",
         "ctx": "맥락",
         "opt_a": "선택A",
         "opt_b": "선택B",
-        "created_by": "u_l_mjpan1fk738337",
+        "created_by": "u_l_mjpan1fk974497",
         "created_at": 1766900000,
         "pinned": false
       }
@@ -460,7 +460,7 @@
       "ok": true,
       "detail": {
         "case_id": "c01",
-        "user_id": "u_l_mjpan1fk738337",
+        "user_id": "u_l_mjpan1fk974497",
         "side": "A",
         "body": "변론",
         "created_at": 1766900000
@@ -1064,10 +1064,10 @@
       "detail": []
     },
     {
-      "check": "21f. sw.js 캐시 버전 = 'one-sec-judge-shell-v3' (v1.2 배포 시 이전 셸 캐시 무효화)",
+      "check": "21f. sw.js 캐시 버전 = 'one-sec-judge-shell-v4' (v1.3 배포 시 이전 셸 캐시 무효화 + og 이미지 셸 캐시)",
       "ok": true,
       "detail": {
-        "v3": true
+        "v4": true
       }
     },
     {
@@ -1077,6 +1077,69 @@
         "leaked": [],
         "appeal_ad_leak": [],
         "ad19": 0
+      }
+    },
+    {
+      "check": "22a. 공유 OG 태그(og:title/description/image/url + twitter:card) — www/index.html·docs/index.html·docs/app/index.html 3곳 모두 + 1024×500 og 이미지 + docs/app 동기화 + app.js에 URLSearchParams·?case=·SHARE_APP_URL 상수",
+      "ok": true,
+      "detail": {
+        "www": [],
+        "docs": [],
+        "docs_app": [],
+        "img": true,
+        "sync": true
+      }
+    },
+    {
+      "check": "22b. 사건 공유 버튼 → navigator.share({title, text, url}) 호출 · url = LIVE 주소 ?case=<사건ID> · 미리보기 상자에도 클릭 가능한 URL 포함",
+      "ok": true,
+      "detail": {
+        "url": "https://junamlee50-cmyk.github.io/one-sec-judge-app/app/?case=c12",
+        "box_has_url": true,
+        "cur": "c12"
+      }
+    },
+    {
+      "check": "22c. 판결문 공유 버튼(#judgmentShareBtn) → navigator.share({title, text: 판결문 전문, url: ?case=<사건ID>})",
+      "ok": true,
+      "detail": {
+        "url": "https://junamlee50-cmyk.github.io/one-sec-judge-app/app/?case=c12",
+        "title": "1초 판결 — 판결문"
+      }
+    },
+    {
+      "check": "22d. 성향 공유 버튼 → navigator.share({title, text, url: https://…/app/}) · 성향 문구 상자에도 LIVE 주소 포함",
+      "ok": true,
+      "detail": {
+        "url": "https://junamlee50-cmyk.github.io/one-sec-judge-app/app/",
+        "box_has_url": true
+      }
+    },
+    {
+      "check": "22e. 공유 시트 미지원 → 클립보드에 URL 포함 문구 복사(토스트 '복사') / 클립보드도 미지원 → sharePreview 문구 상자에 URL 포함 폴백",
+      "ok": true,
+      "detail": {
+        "copied_url": true,
+        "fb_url": true
+      }
+    },
+    {
+      "check": "22f. 딥링크 ?case=c05(&utm…) → 앱 시작 즉시 ⚖️ 판결하기 탭에서 c05 사건 표시(문제 일치, 8 / 12) + 1클릭 투표 가능 · deepLinkCaseId=c05 · 토스트 안내",
+      "ok": true,
+      "detail": {
+        "id": "c05",
+        "cnt": "8 / 12",
+        "toast": "📩 친구가 공유한 사건이에요! 당신의 1초 판결을 기다립니다."
+      }
+    },
+    {
+      "check": "22g. 없는 사건 ?case=zzz_nope → 오류 없이 기본 첫 사건(c12 · 1 / 12)으로 폴백",
+      "ok": true,
+      "detail": {
+        "id": "c12",
+        "cnt": "1 / 12",
+        "deep": null,
+        "judgeHidden": false
       }
     }
   ],

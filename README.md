@@ -85,8 +85,19 @@ python3 -m http.server 8080 --directory www
   - 🇰🇷 `ko` 대한민국 대법원 판결문(사건번호·주문·이유·배심원 N명·직인) / 🇺🇸 `en` SUPREME COURT VERDICT(CASE NO.·RULING(AFFIRMED/OVERTURNED)·OPINION·JURY SEAL) / 🇯🇵 `ja` 最高裁判所 判決書(事件番号·主文·理由·判決印) / 🇪🇸 `es` SENTENCIA DEL TRIBUNAL(EXPEDIENTE·FALLO·MOTIVOS·SELLO) / 🇨🇳 `zh-CN` 最高法院判决书(案号·主文·理由) / 🇹🇼 `zh-TW` 最高法院判決書(案號·主文·理由) / 그 외 9개 언어는 `GLOBAL COURT VERDICT` 국제 표준 + 해당 언어 라벨.
 - **15개 주요 언어 UI 틀** — `ko, en, ja, zh-CN, zh-TW, es, pt, fr, de, id, vi, th, hi, ar, ru` 사전 84키(탭·버튼·계급 9단계·결과·판결문 헤더·항소/상고·인지대 안내) × 15언어.
   - `ar`(아랍어) 선택 시 `<html dir="rtl">` 자동 전환(그 외 `ltr`), `navigator.language` 자동 감지, 상단에 3개 빠른 버튼(한/영/일) + **15개 언어 드롭다운**(`#langSelect`), 선택은 `localStorage(osj_lang_v1)` 저장.
-  - `sw.js` 캐시 버전 `one-sec-judge-shell-v3`.
+  - `sw.js` 캐시 버전 `one-sec-judge-shell-v4`(v1.3).
 - **광고 원칙 그대로**: `⚖️ 판결하기`(Voter) 탭은 1심·2심·3심 어디서나 광고·잠금·IAP 요소 **0개**(항소·상고 시트/인지대 안내는 `내 고민` 상세에서만, 테스트 모드 무료 체험 · 광고 호출 0).
+
+---
+
+## 3-C. v1.3 기능 — 공유 딥링크 + OG 미리보기 (2026-12-28)
+
+- **공유 URL**: 사건 공유·내 고민 공유·판결문 공유는 `https://junamlee50-cmyk.github.io/one-sec-judge-app/app/?case=<사건ID>`, 성향 공유는 `https://junamlee50-cmyk.github.io/one-sec-judge-app/app/`.
+- **공유 방식**: `navigator.share({ title, text, url })`(안드로이드·아이폰 네이티브 공유 시트 → 카톡·문자) → 미지원 시 URL 포함 문구를 클립보드 복사(`sharePreview`/`personaShareText` 문구 상자 폴백 유지).
+- **딥링크 직행**: 앱 시작 시 `location.search`의 `case`(우선 `URLSearchParams`, 미지원 환경은 정규식 폴백)를 읽어 일치하는 사건이 있으면 `⚖️ 판결하기` 탭에서 그 사건을 바로 열어줌. 없는 ID면 기본 첫 사건으로 안전 폴백.
+- **판결문 공유 버튼**: 판결문 모달에 `#judgmentShareBtn` (`📣 판결문 공유`) 추가.
+- **OG 태그**: `www/index.html`·`docs/index.html`·`docs/app/index.html`에 `og:title`·`og:description`·`og:image`(`…/app/og-image-1024x500.png`)·`og:url`·`twitter:card=summary_large_image`.
+- **동기화**: `www/` 와 `docs/app/` 동일(검증 22a).
 
 ---
 
@@ -96,7 +107,7 @@ python3 -m http.server 8080 --directory www
 python3 revenue-kit/one-sec-judge-app/validate.py --json revenue-kit/one-sec-judge-app/validation-report.json
 ```
 
-- **94/94 checks PASS** (0 failed) — v1.0(46) + v1.1(23) + **v1.2(25: `19a`~`19l` 3심제, `20a`~`20f` 나라별 판결문, `21a`~`21g` 15개 언어·RTL·드롭다운·sw v3·Voter 광고 0)** — 결과 원문: `validation-report.json`
+- **101/101 checks PASS** (0 failed) — v1.0(46) + v1.1(23) + **v1.2(25: `19a`~`19l` 3심제, `20a`~`20f` 나라별 판결문, `21a`~`21g` 15개 언어·RTL·드롭다운·sw v4·Voter 광고 0)** + **v1.3(7: `22a`~`22g` 공유 딥링크·navigator.share·클립보드/문구상자 폴백·?case= 직행·OG 태그 3곳)** — 결과 원문: `validation-report.json`
 - 정적: 필수 파일 22개, `capacitor.config.json`(appId/appName/webDir), `package.json`, `manifest.webmanifest`, JS 문법(esprima) 4개 파일, HTML 태그 밸런스·중복 id 0·`$()`/`getElementById` 60개 참조 전부 존재, `<canvas>` 0개, 스크립트 로드 순서, PWA/iOS 메타, **#tabJudge 광고 요소 0개**, 시드 12건 `app.py`와 완전 일치, 이미지 해상도/모드(512/180/1024×500/192/maskable), 개인정보처리방침(한/영·연락처·AdMob·Supabase·1,100원·외부 리소스 없음), CI YAML 2개 파싱, Android 패치 스크립트 **드라이런**(시크릿 없음→debug 서명, 있음→release 서명, VIBRATE·portrait·app_name·AdMob meta-data).
 - 런타임(QuickJS + DOM 시뮬레이션): 첫 로드(시드 12건, 최신 `c12` 먼저), Voter A 투표→결과·통계·광고 0회, 다음 사건 B 투표→`열혈 배심원`, 한 줄 변론·공유(광고 0회), 사연 접수(빈 값 오류→성공→내 고민 잠긴 카드), 다른 이용자 3표(A2:B1)+변론 2개 반영, 잠금 시트(광고/1,100원/나중에), **보상형 3초 카운트다운**(0%→50%→100%, 1.5초 중간 클릭 무시, 3초 후 '보상 받고 닫기'), 상세 결과(A 67% : B 33%·유형별 통계·댓글 전체 2개·세션 저장), 재열람 시 광고 생략, IAP 안내 시트, no-ads pass 시 광고 생략, **전체 실행 광고 호출 총 1회**, Supabase 모드(3개 GET·upsert POST·submit·comment·detail·local 복귀 0요청).
 - 에셋 재생성: `python3 revenue-kit/one-sec-judge-app/scripts/make-assets.py`
@@ -106,11 +117,14 @@ python3 revenue-kit/one-sec-judge-app/validate.py --json revenue-kit/one-sec-jud
 ## 5. Android 빌드·출시 순서
 
 ### A. GitHub Actions로 AAB 받기 (권장 — 손 풀 일이 가장 적음)
-1. GitHub에 새 저장소 생성 (예: `one-sec-judge-android`, private 가능 — 대표님 계정 `junamlee50-cmyk`).
+1. GitHub에 새 저장소 생성 (예: `one-sec-judge-app`, private 가능 — 대표님 계정 `junamlee50-cmyk`).
 2. 이 폴더(`revenue-kit/one-sec-judge-app/`)의 내용을 저장소 루트로 push(또는 GitHub 웹 업로드).
 3. `ci/build-android-aab.yml` 파일을 저장소의 **`.github/workflows/build-android-aab.yml`** 로 복사.
 4. GitHub → Actions 탭 → **Build Android AAB (1초 판결)** → *Run workflow*.
 5. 완료되면 실행 화면 아래 Artifacts에서 **`onesecjudge-release-aab`** 다운로드(`app-release.aab`).
+
+> 워크플로가 자동으로: `versionCode 1` · `versionName "1.2.0"` · 앱 이름 `1초 판결` · VIBRATE · portrait · AdMob meta-data · **런처 아이콘 교체(`android-assets/icons/` → Capacitor res)** · gradle JVM 힙 2048m 을 적용합니다.
+> 런처 아이콘 재생성: `python3 scripts/make-android-icons.py` (적응형 전경은 108dp 안전 영역 66dp 안에 저울 심볼 배치).
 
 **서명 키(Play 업로드용) — 시크릿 4개**
 시크릿이 없으면 debug 키로 서명된 검증용 AAB가 나옵니다(Play 업로드 불가). 저장소 *Settings → Secrets and variables → Actions* 에 아래 4개를 넣으면 release 서명됩니다.
@@ -322,15 +336,18 @@ revenue-kit/one-sec-judge-app/
 ├── package.json                    ← Capacitor 9.2.1 + @capacitor-community/admob 9.1.2
 ├── validate.py · validation-report.json
 ├── www/                            ← 웹 자산 = PWA 루트 = Capacitor webDir
-│   ├── index.html
+│   ├── index.html                  ← OG 미리보기 메타 태그(v1.3)
 │   ├── manifest.webmanifest
-│   ├── sw.js
+│   ├── sw.js                       ← 캐시 v4
+│   ├── og-image-1024x500.png       ← OG 공유 카드 이미지
 │   ├── js/{data-adapter.js, ads.js, app.js}
 │   └── icons/{icon-192.png, icon-512.png, maskable-512.png, apple-touch-icon.png}
 ├── store-assets/{icon-512.png, apple-touch-icon-180.png, feature-graphic-1024x500.png}
+├── android-assets/icons/           ← Android 런처 아이콘(적응형 전경 포함, CI가 res로 복사)
 ├── docs/{privacy-policy.html, index.html, .nojekyll}   ← GitHub Pages 루트로 그대로 사용
+├── docs/app/                       ← www/ 와 동일 동기화
 ├── ci/{build-android-aab.yml, build-ios-unsigned.yml}  ← .github/workflows/ 로 복사
-└── scripts/make-assets.py          ← 아이콘·그래픽 재생성
+└── scripts/{make-assets.py, make-android-icons.py}     ← 아이콘·그래픽 재생성
 ```
 
 > `ios/`·`android/` 네이티브 폴더는 `npx cap add android|ios`가 Capacitor 템플릿으로 생성합니다(용량·서명 이슈로 여기에는 두지 않음). 이 패키지의 `capacitor.config.json`·`package.json`이 양 플랫폼 공통 설정입니다.

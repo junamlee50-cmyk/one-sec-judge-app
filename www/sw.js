@@ -3,7 +3,7 @@
  * 앱 셸(HTML·CSS·JS·아이콘)만 캐시한다. Supabase 등 외부 요청(API)은 그대로 네트워크로 통과시킨다.
  * ★ www/ 안의 파일을 바꾸면 CACHE 이름의 버전을 올려 주세요(v2, v3 …).
  */
-var CACHE_NAME = 'one-sec-judge-shell-v3';
+var CACHE_NAME = 'one-sec-judge-shell-v4';
 var APP_SHELL = [
   './',
   './index.html',
@@ -14,7 +14,8 @@ var APP_SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/maskable-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './og-image-1024x500.png'
 ];
 
 self.addEventListener('install', function (event) {

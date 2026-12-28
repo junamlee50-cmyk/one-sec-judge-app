@@ -41,6 +41,7 @@
   var PERSONA_PREVIEW_MIN = 5;     // 로컬 데모 미리보기 해금
   var PERSONA_FORMAL_MIN = 20;     // 정식 성향 카드 기준
   var BIG_MATCH_HOUR_KST = 21;     // 매일 밤 9시
+  var SHARE_APP_URL = 'https://junamlee50-cmyk.github.io/one-sec-judge-app/app/';  // 공유용 LIVE 웹앱 주소(v1.3)
 
   var state = {
     cases: [],
@@ -61,6 +62,8 @@
     uncounted: {},
     ticketToast: null,
     lastShareText: '',
+    lastShareUrl: '',
+    deepLinkCaseId: null,
     lastJudgment: null,
     judgmentCaseId: null,
     lastDetail: null,
@@ -1807,18 +1810,87 @@
     renderCase();
   }
 
+  // ── v1.3 공유 딥링크: 모든 공유에 클릭 가능한 LIVE URL(?case=<사건ID>) 포함 ──
+  function shareUrlForCase(c) {
+    var id = c && c.id !== undefined && c.id !== null ? String(c.id) : '';
+    return id ? (SHARE_APP_URL + '?case=' + encodeURIComponent(id)) : SHARE_APP_URL;
+  }
+  function getQueryParam(name) {
+    try {
+      var search = global.location && global.location.search ? String(global.location.search) : '';
+      if (!search) return null;
+      if (typeof global.URLSearchParams === 'function') {
+        return new global.URLSearchParams(search).get(name);
+      }
+      var m = new RegExp('[?&]' + name + '=([^&#]*)').exec(search);
+      return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : null;
+    } catch (e) { return null; }
+  }
+  // 네이티브 공유 시트(navigator.share) → 지원 안 하면 클립보드 복사 → 둘 다 안 되면 화면 문구 상자 폴백
+  function shareViaNativeOrCopy(title, text, url) {
+    state.lastShareText = text + (url ? '\n' + url : '');
+    state.lastShareUrl = url || '';
+    try {
+      if (global.navigator && typeof global.navigator.share === 'function') {
+        var payload = { title: title, text: text };
+        if (url) payload.url = url;
+        var p = global.navigator.share(payload);
+        if (p && typeof p.catch === 'function') p.catch(function () {});
+        return 'share';
+      }
+    } catch (e) {}
+    try {
+      if (global.navigator && global.navigator.clipboard && typeof global.navigator.clipboard.writeText === 'function') {
+        var q = global.navigator.clipboard.writeText(state.lastShareText);
+        if (q && typeof q.then === 'function') q.then(
+          function () { toast('📋 공유 링크까지 복사했어요!'); },
+          function () { toast('복사가 막히면 문구를 길게 눌러 복사하세요.'); }
+        );
+        return 'clipboard';
+      }
+    } catch (e) {}
+    return 'none';
+  }
   function shareCase() {
     var c = state.cases[state.curIdx];
     if (!c) return;
+    var url = shareUrlForCase(c);
     var text = '[1초 판결] ' + c.q + '\nA: ' + c.a + '\nB: ' + c.b + '\n당신이라면?';
     var box = $('sharePreview');
-    box.textContent = text + '\n(길게 눌러 복사하세요)';
+    box.textContent = text + '\n' + url + '\n(길게 눌러 복사하세요)';
     box.classList.remove('hidden');
-    try {
-      if (global.navigator && typeof global.navigator.share === 'function') {
-        global.navigator.share({ title: '1초 판결', text: text }).catch(function () {});
+    var mode = shareViaNativeOrCopy('1초 판결', text, url);
+    if (mode !== 'none') return;
+    toast('공유 문구가 준비됐어요 — 길게 눌러 복사하세요.');
+  }
+  function shareJudgment() {
+    var c = findCase(state.judgmentCaseId) || state.cases[state.curIdx];
+    if (!c) return;
+    var j = state.lastJudgment || judgmentFor(c);
+    var text = judgmentText(j);
+    var url = shareUrlForCase(c);
+    var mode = shareViaNativeOrCopy('1초 판결 — 판결문', text, url);
+    if (mode === 'share') { toast('📣 판결문을 공유했어요!'); return; }
+    if (mode === 'clipboard') return;
+    toast('복사가 막히면 위 판결문 상자를 길게 눌러 복사하세요.');
+  }
+  function applyDeepLink() {
+    var cid = getQueryParam('case');
+    if (!cid) return false;
+    var idx = indexOfCase(cid);
+    if (idx < 0) {
+      var low = String(cid).toLowerCase();
+      for (var i = 0; i < state.cases.length; i++) {
+        if (String(state.cases[i].id).toLowerCase() === low) { idx = i; break; }
       }
-    } catch (e) {}
+    }
+    if (idx < 0) return false;
+    state.curIdx = idx;
+    state.deepLinkCaseId = state.cases[idx].id;
+    switchTab('judge');
+    renderCase();
+    toast('📩 친구가 공유한 사건이에요! 당신의 1초 판결을 기다립니다.');
+    return true;
   }
 
   function addComment() {
@@ -2109,24 +2181,12 @@
     var p = state.stats.persona || DA.computePersona(state.stats);
     if (!p) return;
     var text = personaShareString(p);
+    var url = SHARE_APP_URL;
     var box = $('personaShareText');
-    box.textContent = text;
+    box.textContent = text + '\n' + url;
     box.classList.remove('hidden');
-    state.lastShareText = text;
-    try {
-      if (global.navigator && typeof global.navigator.share === 'function') {
-        global.navigator.share({ title: '1초 판결 · 내 판사 성향', text: text }).catch(function () {});
-      }
-    } catch (e) {}
-    try {
-      if (global.navigator && global.navigator.clipboard && typeof global.navigator.clipboard.writeText === 'function') {
-        global.navigator.clipboard.writeText(text).then(
-          function () { toast('📋 성향 카드 문구를 복사했어요!'); },
-          function () { toast('복사가 막히면 위 문구를 길게 눌러 복사하세요.'); }
-        );
-        return;
-      }
-    } catch (e) {}
+    var mode = shareViaNativeOrCopy('1초 판결 · 내 판사 성향', text, url);
+    if (mode !== 'none') return;
     toast('복사가 막히면 위 문구를 길게 눌러 복사하세요.');
   }
 
@@ -2337,24 +2397,12 @@
   function shareMine(caseId) {
     var c = findCase(caseId);
     if (!c) return;
+    var url = shareUrlForCase(c);
     var tot = Number(c.total) || 0;
     var text = '[1초 판결] ' + c.q + '\nA: ' + c.a + '\nB: ' + c.b +
       '\n지금 ' + tot + '명 참여! 10명이 판결해 주면 결과가 공개돼요. 당신의 1초 판결을 기다립니다!';
-    state.lastShareText = text;
-    try {
-      if (global.navigator && typeof global.navigator.share === 'function') {
-        global.navigator.share({ title: '1초 판결', text: text }).catch(function () {});
-      }
-    } catch (e) {}
-    try {
-      if (global.navigator && global.navigator.clipboard && typeof global.navigator.clipboard.writeText === 'function') {
-        global.navigator.clipboard.writeText(text).then(
-          function () { toast('📋 공유 문구를 복사했어요!'); },
-          function () { toast('공유 문구가 준비됐어요 — 길게 눌러 복사하세요.'); }
-        );
-        return;
-      }
-    } catch (e) {}
+    var mode = shareViaNativeOrCopy('1초 판결', text, url);
+    if (mode !== 'none') return;
     toast('공유 문구가 준비됐어요 — 친구에게 공유해 보세요.');
   }
 
@@ -2600,6 +2648,7 @@
       if (c) openJudgment(c);
     });
     $('judgmentCopyBtn').addEventListener('click', copyJudgment);
+    $('judgmentShareBtn').addEventListener('click', shareJudgment);
     $('judgmentCloseBtn').addEventListener('click', function () { $('judgmentOverlay').classList.add('hidden'); });
 
     // ④ 성향 카드
@@ -2671,7 +2720,7 @@
     renderBigMatch();
     DA.init().then(function () { return DA.loadState(); }).then(function (d) {
       applyState(d);
-      renderCase();
+      if (!applyDeepLink()) renderCase();
       renderMine();
       startPolling();
     }).catch(function () {
@@ -2704,6 +2753,14 @@
     openGate: openGate,
     useTicketAndOpen: useTicketAndOpen,
     openJudgment: openJudgment,
+    shareUrlForCase: shareUrlForCase,
+    getQueryParam: getQueryParam,
+    applyDeepLink: applyDeepLink,
+    shareCase: shareCase,
+    shareMine: shareMine,
+    sharePersona: sharePersona,
+    shareJudgment: shareJudgment,
+    SHARE_APP_URL: SHARE_APP_URL,
     renderJudgment: renderJudgment,
     judgmentCardHtml: judgmentCardHtml,
     judgmentFor: judgmentFor,

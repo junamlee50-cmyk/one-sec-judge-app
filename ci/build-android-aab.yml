@@ -19,6 +19,7 @@ on:
       - "www/**"
       - "capacitor.config.json"
       - "package.json"
+      - "android-assets/**"
       - ".github/workflows/build-android-aab.yml"
 
 permissions:
@@ -120,9 +121,27 @@ jobs:
           strings.write_text(s, encoding="utf-8")
           print("[ok] strings.xml app_name =", APP_NAME)
 
+          # 5-b) 런처 아이콘(적응형 포함) 교체 — android-assets/icons/ 가 있으면 res 로 복사
+          icon_src = Path("android-assets/icons")
+          res_dir = android / "app/src/main/res"
+          if icon_src.is_dir():
+              n_icons = 0
+              for src in icon_src.rglob("*"):
+                  if src.is_file():
+                      rel = src.relative_to(icon_src)
+                      dst = res_dir / rel
+                      dst.parent.mkdir(parents=True, exist_ok=True)
+                      dst.write_bytes(src.read_bytes())
+                      n_icons += 1
+              if n_icons == 0:
+                  sys.exit("android-assets/icons is empty")
+              print("[ok] launcher icons copied:", n_icons, "files")
+          else:
+              print("[warn] android-assets/icons not found — Capacitor default launcher icon kept")
+
           g = gradle.read_text(encoding="utf-8")
           g = re.sub(r"versionCode\s+\d+", "versionCode 1", g, count=1)
-          g = re.sub(r'versionName\s+"[^"]*"', 'versionName "1.0.0"', g, count=1)
+          g = re.sub(r'versionName\s+"[^"]*"', 'versionName "1.2.0"', g, count=1)
 
           # Capacitor 9 템플릿의 release buildTypes 블록을 찾는다(들여쓰기 무관)
           m = re.search(r"    buildTypes \{\s*release \{\s*minifyEnabled true\s*proguardFiles[^\n]*\s*\}\s*\}", g)
@@ -180,6 +199,17 @@ jobs:
           g = g.replace(old, new, 1)
           gradle.write_text(g, encoding="utf-8")
           print("[ok] app/build.gradle patched, signing =", mode)
+
+          # 5-c) gradle.properties JVM 힙 2048m (OOM 방지)
+          gprops = android / "gradle.properties"
+          if gprops.exists():
+              gp = gprops.read_text(encoding="utf-8")
+              if "org.gradle.jvmargs" in gp:
+                  gp = re.sub(r"org\.gradle\.jvmargs=.*", "org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8", gp)
+              else:
+                  gp += "\norg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8\n"
+              gprops.write_text(gp, encoding="utf-8")
+              print("[ok] gradle.properties jvmargs = -Xmx2048m")
           PY
 
           # 6) release AAB 빌드

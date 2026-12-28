@@ -37,7 +37,9 @@
  20. v1.2 나라별 판결문 양식: ko 대한민국 대법원 판결문 / en SUPREME COURT VERDICT / ja 最高裁判所 判決書 /
      es SENTENCIA DEL TRIBUNAL / zh-CN·zh-TW 最高法院判決书(간·번체) / 기타 GLOBAL COURT VERDICT — 카드·텍스트·SVG
  21. v1.2 15개 언어 사전 완전성(84키 × 15언어) · ar RTL (<html dir=rtl>) · navigator.language 자동 감지 ·
-     상단 15개 언어 드롭다운 · sw.js 캐시 v3 · Voter 광고 0개 재확인
+     상단 15개 언어 드롭다운 · sw.js 캐시 v4 · Voter 광고 0개 재확인
+ 22. v1.3 공유 딥링크 + OG 미리보기: ?case=<id> LIVE URL · navigator.share({title,text,url}) → 클립보드 → 문구 상자 폴백 ·
+     사건/판결문/성향 공유 · 앱 시작 시 ?case= 사건으로 직행 · OG 태그 3곳 + docs/app 동기화
 
 Usage: python3 validate.py [--json validation-report.json]
 """
@@ -331,7 +333,7 @@ def flush(ctx, limit=500):
     return n
 
 
-def new_ctx(meta, local=None, session=None, with_app=True, nav_lang=None):
+def new_ctx(meta, local=None, session=None, with_app=True, nav_lang=None, search=None):
     import quickjs
     ctx = quickjs.Context()
     shim = (SHIM_JS
@@ -339,6 +341,8 @@ def new_ctx(meta, local=None, session=None, with_app=True, nav_lang=None):
             .replace("__INIT_LOCAL__", json.dumps(json.dumps(local or {})))
             .replace("__INIT_SESSION__", json.dumps(json.dumps(session or {}))))
     ctx.eval(shim)
+    if search is not None:
+        ctx.eval("location.search = %s;" % json.dumps(search))
     if nav_lang is not None:
         ctx.eval("navigator.language = %s;" % json.dumps(nav_lang))
     ctx.eval((WWW / "js" / "data-adapter.js").read_text(encoding="utf-8"))
@@ -1552,7 +1556,7 @@ DataAdapter.loadState().then(function (s) { __st = s; });
               not loop_bad, loop_bad[:2])
 
         sw_txt = (WWW / "sw.js").read_text(encoding="utf-8")
-        check("21f. sw.js 캐시 버전 = 'one-sec-judge-shell-v3' (v1.2 배포 시 이전 셸 캐시 무효화)", "one-sec-judge-shell-v3" in sw_txt and "one-sec-judge-shell-v2" not in sw_txt, {"v3": "one-sec-judge-shell-v3" in sw_txt})
+        check("21f. sw.js 캐시 버전 = 'one-sec-judge-shell-v4' (v1.3 배포 시 이전 셸 캐시 무효화 + og 이미지 셸 캐시)", "one-sec-judge-shell-v4" in sw_txt and "one-sec-judge-shell-v3" not in sw_txt and "og-image-1024x500.png" in sw_txt, {"v4": "one-sec-judge-shell-v4" in sw_txt})
 
         # Voter 광고 0개 재확인 (v1.2 정적 + 런타임)
         app_js = (WWW / "js" / "app.js").read_text(encoding="utf-8")
@@ -1571,6 +1575,127 @@ DataAdapter.loadState().then(function (s) { __st = s; });
         import traceback
         traceback.print_exc()
         check("21. v1.2 i18n 15 languages / RTL runtime (QuickJS)", False, repr(e))
+
+    # ── 22. v1.3 공유 딥링크 + OG 미리보기 ───────────────────────────────
+    try:
+        SHARE_BASE = "https://junamlee50-cmyk.github.io/one-sec-judge-app/app/"
+        OG_REQ = {
+            "og:title": "⚖️ 1초 판결 | 누가 더 잘못했어? 1초 만에 판결!",
+            "og:description": "고민 올리고 전 세계 배심원에게 1초 판결 받기 · 1심 → 항소심 → 대법원 3심제",
+            "og:image": SHARE_BASE + "og-image-1024x500.png",
+            "og:url": SHARE_BASE,
+        }
+
+        def og_missing(text):
+            miss = []
+            for k, v in OG_REQ.items():
+                if ('<meta property="%s" content="%s">' % (k, v)) not in text:
+                    miss.append(k)
+            if '<meta name="twitter:card" content="summary_large_image">' not in text:
+                miss.append("twitter:card")
+            return miss
+
+        www_html2 = (WWW / "index.html").read_text(encoding="utf-8")
+        docs_idx2 = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+        docs_app_idx2 = (ROOT / "docs" / "app" / "index.html").read_text(encoding="utf-8")
+        m_www, m_idx, m_app = og_missing(www_html2), og_missing(docs_idx2), og_missing(docs_app_idx2)
+        og_img = WWW / "og-image-1024x500.png"
+        img_ok = og_img.is_file() and (ROOT / "docs" / "app" / "og-image-1024x500.png").is_file()
+        if img_ok:
+            from PIL import Image as _PILImage
+            with _PILImage.open(og_img) as _im:
+                img_ok = _im.size == (1024, 500)
+        sync_ok = ((WWW / "js" / "app.js").read_bytes() == (ROOT / "docs" / "app" / "js" / "app.js").read_bytes()
+                   and www_html2 == docs_app_idx2
+                   and (WWW / "sw.js").read_bytes() == (ROOT / "docs" / "app" / "sw.js").read_bytes()
+                   and (WWW / "js" / "ads.js").read_bytes() == (ROOT / "docs" / "app" / "js" / "ads.js").read_bytes())
+        app_src22 = (WWW / "js" / "app.js").read_text(encoding="utf-8")
+        check("22a. 공유 OG 태그(og:title/description/image/url + twitter:card) — www/index.html·docs/index.html·docs/app/index.html 3곳 모두 + 1024×500 og 이미지 + docs/app 동기화 + app.js에 URLSearchParams·?case=·SHARE_APP_URL 상수",
+              not m_www and not m_idx and not m_app and img_ok and sync_ok
+              and SHARE_BASE in app_src22 and "URLSearchParams" in app_src22 and "?case=" in app_src22
+              and "navigator.share" in app_src22 and "judgmentShareBtn" in www_html2 and "judgmentShareBtn" in app_src22,
+              {"www": m_www, "docs": m_idx, "docs_app": m_app, "img": img_ok, "sync": sync_ok})
+
+        # 런타임: 사건 공유 → navigator.share({title,text,url}) + ?case=<id>
+        c22 = new_ctx(scan.meta)
+        c22.eval("var __shared = []; navigator.share = function (o) { __shared.push(o); return Promise.resolve(); };")
+        c22.eval("__click('btnA');")
+        flush(c22)
+        c22.eval("__click('btnShare');")
+        flush(c22)
+        sh1 = json.loads(c22.eval("JSON.stringify({shared: __shared[0] || null, box: __txt('sharePreview'), hidden: __has('sharePreview','hidden'), cur: OSJ.state.cases[OSJ.state.curIdx].id})"))
+        want1 = SHARE_BASE + "?case=" + sh1["cur"]
+        check("22b. 사건 공유 버튼 → navigator.share({title, text, url}) 호출 · url = LIVE 주소 ?case=<사건ID> · 미리보기 상자에도 클릭 가능한 URL 포함",
+              bool(sh1["shared"]) and sh1["shared"].get("url") == want1
+              and str(sh1["shared"].get("title", "")) != "" and "[1초 판결]" in str(sh1["shared"].get("text", ""))
+              and (not sh1["hidden"]) and want1 in sh1["box"] and "당신이라면?" in sh1["box"],
+              {"url": (sh1["shared"] or {}).get("url"), "box_has_url": want1 in sh1["box"], "cur": sh1["cur"]})
+
+        # 런타임: 판결문 공유
+        c22.eval("__click('btnJudgment'); __click('judgmentShareBtn');")
+        flush(c22)
+        sh2 = json.loads(c22.eval("JSON.stringify({shared: __shared[1] || null, toast: __txt('toast'), cur: OSJ.state.cases[OSJ.state.curIdx].id})"))
+        check("22c. 판결문 공유 버튼(#judgmentShareBtn) → navigator.share({title, text: 판결문 전문, url: ?case=<사건ID>})",
+              bool(sh2["shared"]) and sh2["shared"].get("url") == SHARE_BASE + "?case=" + sh2["cur"]
+              and str(sh2["shared"].get("text", "")).startswith("[1초 판결 · 판결문]")
+              and ("대법원" in str(sh2["shared"].get("text", "")) or "판결" in str(sh2["shared"].get("text", ""))),
+              {"url": (sh2["shared"] or {}).get("url"), "title": (sh2["shared"] or {}).get("title")})
+
+        # 런타임: 성향 공유 → 기본 LIVE 주소
+        c22p = new_ctx(scan.meta)
+        c22p.eval("var __shared = []; navigator.share = function (o) { __shared.push(o); return Promise.resolve(); };")
+        c22p.eval("for (var i = 0; i < 5; i++) { __click('btnA'); if (i < 4) __click('btnNext'); }")
+        flush(c22p)
+        c22p.eval("__click('tabBtnMine'); __click('btnPersona'); __click('personaShareBtn');")
+        flush(c22p)
+        sh3 = json.loads(c22p.eval("JSON.stringify({shared: __shared[0] || null, box: __txt('personaShareText'), hidden: __has('personaShareText','hidden')})"))
+        check("22d. 성향 공유 버튼 → navigator.share({title, text, url: https://…/app/}) · 성향 문구 상자에도 LIVE 주소 포함",
+              bool(sh3["shared"]) and sh3["shared"].get("url") == SHARE_BASE
+              and "[1초 판결]" in str(sh3["shared"].get("text", "")) and (not sh3["hidden"])
+              and SHARE_BASE in sh3["box"] and "원칙주의" in sh3["box"],
+              {"url": (sh3["shared"] or {}).get("url"), "box_has_url": SHARE_BASE in sh3["box"]})
+
+        # 런타임: 공유 시트 미지원 → 클립보드 복사(URL 포함), 둘 다 미지원 → 화면 문구 상자 폴백
+        c22f = new_ctx(scan.meta)
+        c22f.eval("var __copied = []; navigator.clipboard = { writeText: function (t) { __copied.push(t); return Promise.resolve(); } };")
+        c22f.eval("__click('btnA');")
+        flush(c22f)
+        c22f.eval("__click('btnShare');")
+        flush(c22f)
+        cp = json.loads(c22f.eval("JSON.stringify({copied: __copied[0] || '', toast: __txt('toast'), cur: OSJ.state.cases[OSJ.state.curIdx].id})"))
+        c22n = new_ctx(scan.meta)
+        c22n.eval("__click('btnA');")
+        flush(c22n)
+        c22n.eval("__click('btnShare');")
+        flush(c22n)
+        fb = json.loads(c22n.eval("JSON.stringify({hidden: __has('sharePreview','hidden'), box: __txt('sharePreview'), toast: __txt('toast'), cur: OSJ.state.cases[OSJ.state.curIdx].id})"))
+        check("22e. 공유 시트 미지원 → 클립보드에 URL 포함 문구 복사(토스트 '복사') / 클립보드도 미지원 → sharePreview 문구 상자에 URL 포함 폴백",
+              (SHARE_BASE + "?case=" + cp["cur"]) in cp["copied"] and "복사" in cp["toast"]
+              and (not fb["hidden"]) and (SHARE_BASE + "?case=" + fb["cur"]) in fb["box"] and "복사" in fb["toast"],
+              {"copied_url": (SHARE_BASE + "?case=" + cp["cur"]) in cp["copied"], "fb_url": (SHARE_BASE + "?case=" + fb["cur"]) in fb["box"]})
+
+        # 런타임: 앱 시작 ?case=c05 → 해당 사건으로 직행 (판결하기 탭 · 해당 사건 최상단 표시)
+        c22d = new_ctx(scan.meta, search="?utm_source=kakao&case=c05")
+        dl = json.loads(c22d.eval("JSON.stringify({id: OSJ.state.cases[OSJ.state.curIdx].id, q: __txt('caseQ'), cnt: __txt('caseCount'), judgeHidden: __has('tabJudge','hidden'), submitHidden: __has('tabSubmit','hidden'), deep: OSJ.state.deepLinkCaseId, toast: __txt('toast')})"))
+        exp5 = [s for s in py_seed if s[0] == "c05"][0][2]
+        c22d.eval("__click('btnA');")
+        flush(c22d)
+        voted = json.loads(c22d.eval("JSON.stringify({my: OSJ.state.myVotes['c05'] || null, title: __txt('verdictTitle'), revealed: __has('choicesWrap','revealed')})"))
+        check("22f. 딥링크 ?case=c05(&utm…) → 앱 시작 즉시 ⚖️ 판결하기 탭에서 c05 사건 표시(문제 일치, 8 / 12) + 1클릭 투표 가능 · deepLinkCaseId=c05 · 토스트 안내",
+              dl["id"] == "c05" and dl["q"] == exp5 and dl["cnt"] == "8 / 12" and (not dl["judgeHidden"])
+              and dl["submitHidden"] and dl["deep"] == "c05" and "공유" in dl["toast"]
+              and voted["my"] == "A" and voted["revealed"],
+              {"id": dl["id"], "cnt": dl["cnt"], "toast": dl["toast"][:40]})
+
+        # 런타임: 없는 id ?case=zzz → 기본 첫 사건(c12)으로 안전 폴백
+        c22u = new_ctx(scan.meta, search="?case=zzz_nope")
+        un = json.loads(c22u.eval("JSON.stringify({id: OSJ.state.cases[OSJ.state.curIdx].id, cnt: __txt('caseCount'), deep: OSJ.state.deepLinkCaseId, judgeHidden: __has('tabJudge','hidden')})"))
+        check("22g. 없는 사건 ?case=zzz_nope → 오류 없이 기본 첫 사건(c12 · 1 / 12)으로 폴백",
+              un["id"] == "c12" and un["cnt"] == "1 / 12" and un["deep"] is None and (not un["judgeHidden"]), un)
+    except Exception as e:  # noqa
+        import traceback
+        traceback.print_exc()
+        check("22. v1.3 share deep link / OG runtime (QuickJS)", False, repr(e))
 
     # ── 요약 ─────────────────────────────────────────────────────────────
     failed = [r for r in results if not r["ok"]]
