@@ -43,6 +43,25 @@
   var adSession = { timer: null, resolve: null, done: false };
   var adCloseBound = false;
 
+  // ── 테스트 광고 모달 문구 (KO / EN / JA / ES) — app.js 가 setLang 으로 맞춘다 ──
+  var AD_LANG = 'ko';
+  var AD_I18N = {
+    ko: { count: '{n}초 후 보상 지급', wait: '{n}초 시청 후 받을 수 있어요', ready: '보상 준비 완료!', claim: '보상 받고 닫기' },
+    en: { count: 'Reward in {n}s', wait: 'Watch {n}s to claim', ready: 'Reward ready!', claim: 'Claim reward & close' },
+    ja: { count: '{n}秒後に報酬を付与', wait: '{n}秒視聴すると受け取れます', ready: '報酬の準備完了！', claim: '報酬を受け取って閉じる' },
+    es: { count: 'Recompensa en {n} s', wait: 'Mira {n} s para reclamar', ready: '¡Recompensa lista!', claim: 'Cobrar recompensa y cerrar' }
+  };
+  function adt(k, n) {
+    var d = AD_I18N[AD_LANG] || AD_I18N.en;
+    var s = d[k] != null ? d[k] : AD_I18N.en[k];
+    return String(s).replace('{n}', String(n == null ? '' : n));
+  }
+  function setAdLang(lang) {
+    var l = String(lang || '').toLowerCase();
+    if (l.indexOf('-') > 0) l = l.split('-')[0];
+    if (AD_I18N[l]) AD_LANG = l;
+  }
+
   function $(id) {
     try { return global.document ? global.document.getElementById(id) : null; } catch (e) { return null; }
   }
@@ -95,10 +114,10 @@
 
       overlay.classList.remove('hidden');
       fill.style.width = '0%';
-      count.textContent = seconds + '초 후 보상 지급';
+      count.textContent = adt('count', seconds);
       closeBtn.disabled = true;
       closeBtn.classList.remove('ready');
-      closeBtn.textContent = seconds + '초 시청 후 받을 수 있어요';
+      closeBtn.textContent = adt('wait', seconds);
 
       adSession.timer = setInterval(function () {
         tick += 1;
@@ -107,13 +126,13 @@
         if (tick >= totalTicks) {
           if (adSession.timer) { clearInterval(adSession.timer); adSession.timer = null; }
           adSession.done = true;
-          count.textContent = '보상 준비 완료!';
+          count.textContent = adt('ready', 0);
           closeBtn.disabled = false;
           closeBtn.classList.add('ready');
-          closeBtn.textContent = '보상 받고 닫기';
+          closeBtn.textContent = adt('claim', 0);
         } else {
           var remain = Math.ceil(((totalTicks - tick) / 10));
-          count.textContent = remain + '초 후 보상 지급';
+          count.textContent = adt('count', remain);
         }
       }, 100);
     });
@@ -173,6 +192,7 @@
     provider: function () { return AdsConfig.provider; },
     showRewarded: showRewarded,
     showTestRewarded: showTestRewarded,
+    setLang: setAdLang,
     isNoAdsPass: isNoAdsPass,
     grantNoAdsPass: grantNoAdsPass,
     clearNoAdsPass: clearNoAdsPass,

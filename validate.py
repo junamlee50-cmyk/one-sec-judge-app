@@ -40,6 +40,10 @@
      상단 15개 언어 드롭다운 · sw.js 캐시 v4 · Voter 광고 0개 재확인
  22. v1.3 공유 딥링크 + OG 미리보기: ?case=<id> LIVE URL · navigator.share({title,text,url}) → 클립보드 → 문구 상자 폴백 ·
      사건/판결문/성향 공유 · 앱 시작 시 ?case= 사건으로 직행 · OG 태그 3곳 + docs/app 동기화
+23. v2.0 다크 법정 UI(딥 차콜/서피스/버밀리온 vs 틸/코트 골드 · VERDICT 도장 slam · 결과 게이지 · 골드 펄스 · 라이트 토글) ·
+     글로벌 4개 언어(KO/EN/JA/ES) 헤더 칩 · 해외 기기 자동 영어 · 시드 24건 × 4개 언어 · 🔔 새 사건 알림 토글(Notification/SW) ·
+     supabase/schema.sql(osj_cases·osj_votes UNIQUE(case_id,user_id)·osj_comments + RLS + 시드 24) · SETUP_KO.md(FCM/Web Push 한계) ·
+     390×844 미리보기 3장 · backup-v1.3/ 보존
 
 Usage: python3 validate.py [--json validation-report.json]
 """
@@ -333,7 +337,8 @@ def flush(ctx, limit=500):
     return n
 
 
-def new_ctx(meta, local=None, session=None, with_app=True, nav_lang=None, search=None):
+def new_ctx(meta, local=None, session=None, with_app=True, nav_lang="ko-KR", search=None):
+    # v2.0: 기본은 한국어 기기(ko-KR). 자동 감지 테스트는 nav_lang 을 명시한다.
     import quickjs
     ctx = quickjs.Context()
     shim = (SHIM_JS
@@ -454,15 +459,7 @@ def main():
           and "showBanner" not in (WWW / "js" / "ads.js").read_text(encoding="utf-8")
           and "showInterstitial" not in (WWW / "js" / "ads.js").read_text(encoding="utf-8"))
 
-    # ── 6. 시드 12건 == app.py SEED_CASES ───────────────────────────────
-    py_seed = None
-    try:
-        tree = ast.parse(APP_PY.read_text(encoding="utf-8"))
-        for node in tree.body:
-            if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "SEED_CASES" for t in node.targets):
-                py_seed = [list(r) for r in ast.literal_eval(node.value)]
-    except Exception as e:  # noqa
-        check("6. read mini-apps/one-sec-judge/app.py SEED_CASES", False, repr(e))
+    # ── 6. 글로벌 시드 24건(c01~c24) × 4개 언어(KO/EN/JA/ES) ─────────────
     seed_js = None
     try:
         import quickjs
@@ -471,9 +468,36 @@ def main():
         seed_js = json.loads(c0.eval("JSON.stringify(DataAdapter.SEED_CASES)"))
     except Exception as e:  # noqa
         check("6. read data-adapter.js SEED_CASES", False, repr(e))
-    check("6. 12 seed cases identical to app.py SEED_CASES (verbatim)",
-          py_seed is not None and seed_js is not None and len(py_seed) == 12 and py_seed == seed_js,
-          {"app_py": len(py_seed or []), "adapter": len(seed_js or [])})
+    seed_ko, seed_en, seed_ja, seed_es = {}, {}, {}, {}
+    seed_ids = [x.get("id") for x in (seed_js or [])]
+    seed_bad = []
+    KOREA_TERMS = ["축의금", "시댁", "명절", "카톡", "읽씹"]
+    SEED_CATS = {"연인", "직장", "친구", "가족", "소비", "일상"}
+    SEED_LIM = (80, 140, 50, 50)
+    for x in (seed_js or []):
+        lg = x.get("i18n") or {}
+        for code in ("ko", "en", "ja", "es"):
+            arr = lg.get(code)
+            if not (isinstance(arr, list) and len(arr) == 4 and all(isinstance(y, str) and y.strip() for y in arr)):
+                seed_bad.append([x.get("id"), code, "shape"])
+                continue
+            for i, y in enumerate(arr):
+                if len(y) > SEED_LIM[i]:
+                    seed_bad.append([x.get("id"), code, "len%d" % i, len(y)])
+        if x.get("cat") not in SEED_CATS:
+            seed_bad.append([x.get("id"), "cat", x.get("cat")])
+        koo = lg.get("ko") or [""] * 4
+        for term in KOREA_TERMS:
+            if any(term in y for y in koo):
+                seed_bad.append([x.get("id"), "korea-term", term])
+        seed_ko[x.get("id")] = (lg.get("ko") or [None] * 4)[0]
+        seed_en[x.get("id")] = (lg.get("en") or [None] * 4)[0]
+        seed_ja[x.get("id")] = (lg.get("ja") or [None] * 4)[0]
+        seed_es[x.get("id")] = (lg.get("es") or [None] * 4)[0]
+    seeds4_ok = bool(seed_js) and all(all(k in (x.get("i18n") or {}) for k in ("ko", "en", "ja", "es")) for x in seed_js)
+    check("6. 글로벌 시드 24건(c01~c24) × 4개 언어(KO/EN/JA/ES) 완전성 · 한국 전용 소재(축의금·시댁·명절·카톡·읽씹) 제거 · 길이 제한",
+          seed_ids == ["c%02d" % i for i in range(1, 25)] and seeds4_ok and not seed_bad,
+          {"n": len(seed_js or []), "bad": seed_bad[:5]})
 
     # ── 7. 이미지 ────────────────────────────────────────────────────────
     try:
@@ -593,10 +617,10 @@ def main():
     try:
         ctx = new_ctx(scan.meta)
         runtime["initial"] = json.loads(ctx.eval(
-            "JSON.stringify({n: OSJ.state.cases.length, first: OSJ.state.cases[0].id, last: OSJ.state.cases[11].id, q: __txt('caseQ'), cat: __txt('caseCat'), count: __txt('caseCount'), hint: __txt('judgeHint'), voters: __txt('statVoters'), tier: __txt('tierChip')})"))
+            "JSON.stringify({n: OSJ.state.cases.length, first: OSJ.state.cases[0].id, last: OSJ.state.cases[23].id, q: __txt('caseQ'), cat: __txt('caseCat'), count: __txt('caseCount'), hint: __txt('judgeHint'), voters: __txt('statVoters'), tier: __txt('tierChip')})"))
         r = runtime["initial"]
-        check("10a. initial load: 12 seed cases, ORDER BY created_at DESC → c12 first, 1 / 12",
-              r["n"] == 12 and r["first"] == "c12" and r["last"] == "c01" and r["count"] == "1 / 12" and r["q"] == py_seed[11][2] and r["voters"] == "0", r)
+        check("10a. initial load: 24 global seed cases, ORDER BY created_at DESC → c24 first, 1 / 24, 한국어 기본(ko-KR 기기)",
+              r["n"] == 24 and r["first"] == "c24" and r["last"] == "c01" and r["count"] == "1 / 24" and r["q"] == seed_ko["c24"] and r["cat"] == "가족" and r["voters"] == "0", r)
         check("10b. judge screen hint says 광고 0개", "광고 0개" in r["hint"], r["hint"])
 
         # 광고 호출 계측기 부착 (Voter 흐름 동안 0회여야 함)
@@ -620,14 +644,14 @@ def main():
         r2 = json.loads(ctx.eval(
             "JSON.stringify({pctB: __txt('pctB'), votes: __txt('statVotes'), tier: __txt('tierChip'), match: __txt('statMatch'), streak: __txt('statStreak'), title: __txt('verdictTitle'), adCalls: __adCalls})"))
         runtime["voterNextVoteB"] = {"next": r1, "after": r2}
-        check("10d. next case (2 / 12, c11) → tap B → 2 votes, tier 시민 배심원 (v1.1 9계급: 0건~9건), still 0 ad calls",
-              r1["count"] == "2 / 12" and r1["q"] == py_seed[10][2] and r2["pctB"] == "100%" and r2["votes"] == "2"
+        check("10d. next case (2 / 24, c23) → tap B → 2 votes, tier 시민 배심원 (9계급: 0건~9건), still 0 ad calls",
+              r1["count"] == "2 / 24" and r1["q"] == seed_ko["c23"] and r2["pctB"] == "100%" and r2["votes"] == "2"
               and r2["tier"] == "시민 배심원" and r2["match"] == "100%" and r2["streak"] == "2" and r2["adCalls"] == 0, {"next": r1, "after": r2})
 
         # 10e: 한 줄 변론
         ctx.eval("__setval('commentInput', '이건 B가 맞지'); __click('btnComment');")
         flush(ctx)
-        r = json.loads(ctx.eval("JSON.stringify({html: __html('commentList'), n: (OSJ.state.commentsMap['c11']||[]).length, input: __val('commentInput'), adCalls: __adCalls})"))
+        r = json.loads(ctx.eval("JSON.stringify({html: __html('commentList'), n: (OSJ.state.commentsMap['c23']||[]).length, input: __val('commentInput'), adCalls: __adCalls})"))
         check("10e. one-line comment registers without any ad (side B, mine tag)",
               "이건 B가 맞지" in r["html"] and 'side-tag B' in r["html"] and "(나)" in r["html"] and r["n"] == 1 and r["input"] == "" and r["adCalls"] == 0, {"n": r["n"], "input": r["input"], "adCalls": r["adCalls"]})
 
@@ -711,7 +735,7 @@ def main():
         r = json.loads(ctx.eval(
             "JSON.stringify({adHidden: __has('adOverlay','hidden'), detailVisible: !__has('detailView','hidden'), listHidden: __has('mineListView','hidden'), html: __html('detailContent'), unlocked: !!OSJ.state.unlocked[%s], saved: !!JSON.parse(sessionStorage.getItem('osj_unlocked_session_v1')||'{}')[%s]})" % (json.dumps(mid), json.dumps(mid))))
         runtime["detailHtmlLen"] = len(r["html"])
-        need = ["전국 결과", "총 3표", "67%", "33%", "A안 67%", "유형별 통계", "직장", "내 사건", "댓글 전체", "2개",
+        need = ["전체 결과", "총 3표", "67%", "33%", "A안 67%", "유형별 통계", "직장", "내 사건", "댓글 전체", "2개",
                 "먹은 만큼이 진리죠", "술자리는 무조건 N분의 1", "로컬 모드", mine_q, "보상형 광고 1회 시청으로 열림"]
         miss = [t for t in need if t not in r["html"]]
         check("10m. reward granted → detail opens: 전국 결과(A 67% : B 33%) + 유형별 통계 + 댓글 전체 2개, session 저장",
@@ -844,8 +868,8 @@ DataAdapter.loadState().then(function (s) { __st = s; });
         c2.eval("CONFIG.API_MODE = 'local'; CONFIG.SUPABASE_URL = ''; __reqs = []; var __st2 = null; DataAdapter.loadState().then(function (s) { __st2 = s; });")
         flush(c2)
         r = json.loads(c2.eval("JSON.stringify({n: __st2 ? __st2.cases.length : -1, source: __st2 ? __st2.source : null, reqs: __reqs.length})"))
-        check("11f. API_MODE switch back to 'local' → 12 seeds from localStorage, 0 network requests",
-              r["n"] == 12 and r["source"] == "local" and r["reqs"] == 0, r)
+        check("11f. API_MODE switch back to 'local' → 24 global seeds from localStorage, 0 network requests",
+              r["n"] == 24 and r["source"] == "local" and r["reqs"] == 0, r)
     except Exception as e:  # noqa
         import traceback
         traceback.print_exc()
@@ -973,10 +997,10 @@ DataAdapter.loadState().then(function (s) { __st = s; });
         c13f = new_ctx(scan.meta)
         c13f.eval("__advance(300); __click('btnA');")
         flush(c13f)
-        f1 = json.loads(c13f.eval("JSON.stringify({votes:__txt('statVotes'),daily:__txt('dailyCap'),toast:__txt('toast'),pick:OSJ.state.myVotes['c12']})"))
+        f1 = json.loads(c13f.eval("JSON.stringify({votes:__txt('statVotes'),daily:__txt('dailyCap'),toast:__txt('toast'),pick:OSJ.state.myVotes['c24']})"))
         c13f.eval("__click('btnNext'); __advance(900); __click('btnB');")
         flush(c13f)
-        f2 = json.loads(c13f.eval("JSON.stringify({votes:__txt('statVotes'),daily:__txt('dailyCap'),pick:OSJ.state.myVotes['c11']})"))
+        f2 = json.loads(c13f.eval("JSON.stringify({votes:__txt('statVotes'),daily:__txt('dailyCap'),pick:OSJ.state.myVotes['c23']})"))
         check("13e. anti-spam: tap 0.3s after card shown → not counted (0 votes, 0/50, '0.8초' toast, pick saved) / tap 0.9s after → counted (1 vote, 1/50)",
               f1["votes"] == "0" and f1["daily"] == "오늘 인정 판결 0/50" and "0.8초" in f1["toast"] and f1["pick"] == "A"
               and f2["votes"] == "1" and f2["daily"] == "오늘 인정 판결 1/50" and f2["pick"] == "B", {"fast": f1, "slow": f2})
@@ -1071,7 +1095,7 @@ DataAdapter.loadState().then(function (s) { __st = s; });
     try:
         c15 = new_ctx(scan.meta)
         c15.eval("var __adCalls15 = 0; var __o15 = RewardAd.showRewarded; RewardAd.showRewarded = function(){ __adCalls15++; return __o15(); };")
-        c15.eval("(function(){ var raw=JSON.parse(localStorage.getItem('osj_local_v1')); for (var i=0;i<5;i++) raw.votes.push({case_id:'c12',user_id:'u_ca'+i,pick:'A',created_at:1766900200+i}); for (var j=0;j<5;j++) raw.votes.push({case_id:'c12',user_id:'u_cb'+j,pick:'B',created_at:1766900210+j}); localStorage.setItem('osj_local_v1', JSON.stringify(raw)); OSJ.refreshSilently(); })();")
+        c15.eval("(function(){ var raw=JSON.parse(localStorage.getItem('osj_local_v1')); for (var i=0;i<5;i++) raw.votes.push({case_id:'c24',user_id:'u_ca'+i,pick:'A',created_at:1766900200+i}); for (var j=0;j<5;j++) raw.votes.push({case_id:'c24',user_id:'u_cb'+j,pick:'B',created_at:1766900210+j}); localStorage.setItem('osj_local_v1', JSON.stringify(raw)); OSJ.refreshSilently(); })();")
         flush(c15)
         hb = json.loads(c15.eval("JSON.stringify({badgeHidden:__has('closeBadge','hidden'),badge:__txt('closeBadge'),boundary:OSJ.state.cases[0].votes_a+'/'+OSJ.state.cases[0].votes_b})"))
         c15.eval("__click('btnA');")
@@ -1088,7 +1112,7 @@ DataAdapter.loadState().then(function (s) { __st = s; });
               and rv["adCalls"] == 0, {"toast": rv["toast"], "title": rv["title"]})
 
         # 비율 차 10%p 초과(8:5 → 62:38) → 배지 숨김
-        c15.eval("(function(){ var raw=JSON.parse(localStorage.getItem('osj_local_v1')); raw.votes.push({case_id:'c12',user_id:'u_ca9',pick:'A',created_at:1766900220}); raw.votes.push({case_id:'c12',user_id:'u_ca10',pick:'A',created_at:1766900221}); localStorage.setItem('osj_local_v1', JSON.stringify(raw)); OSJ.refreshSilently(); })();")
+        c15.eval("(function(){ var raw=JSON.parse(localStorage.getItem('osj_local_v1')); raw.votes.push({case_id:'c24',user_id:'u_ca9',pick:'A',created_at:1766900220}); raw.votes.push({case_id:'c24',user_id:'u_ca10',pick:'A',created_at:1766900221}); localStorage.setItem('osj_local_v1', JSON.stringify(raw)); OSJ.refreshSilently(); })();")
         flush(c15)
         nb = json.loads(c15.eval("JSON.stringify({badgeHidden:__has('closeBadge','hidden'),pctA:__txt('pctA'),pctB:__txt('pctB')})"))
 
@@ -1100,15 +1124,15 @@ DataAdapter.loadState().then(function (s) { __st = s; });
         if jm["href"].startswith("data:image/svg+xml;charset=utf-8,"):
             from urllib.parse import unquote
             svg_dec = unquote(jm["href"].split(",", 1)[1])
-        card_need = ["사건번호", "#OSJ-C12", "주문", "A 승소 (62%)", "배심원 13명", "한 줄 총평", "총 13표 중 A안이 다수의 선택을 받았습니다"]
+        card_need = ["사건번호", "#OSJ-C24", "주문", "A 승소 (62%)", "배심원 13명", "한 줄 총평", "총 13표 중 A안이 다수의 선택을 받았습니다"]
         card_miss = [t2 for t2 in card_need if t2 not in jm["card"]]
-        text_need = ["[1초 판결 · 판결문]", "사건번호 #OSJ-C12", "주문: A 승소 (62%)", "배심원 13명", "한 줄 총평:"]
+        text_need = ["[1초 판결 · 판결문]", "사건번호 #OSJ-C24", "주문: A 승소 (62%)", "배심원 13명", "한 줄 총평:"]
         text_miss = [t2 for t2 in text_need if t2 not in jm["text"]]
         c15.eval("__click('judgmentCopyBtn');")
         flush(c15)
         cp = json.loads(c15.eval("JSON.stringify({toast:__txt('toast'),val:__val('judgmentText')})"))
         c15.eval("__click('judgmentCloseBtn');")
-        check("15c. non-close race (62:38) → badge hidden; 📜 판결문: modal card (사건번호 #OSJ-C12 · 주문 A 승소 (62%) · 배심원 13명 · 한 줄 총평) + inline textarea + SVG data URL download + copy fallback toast + close",
+        check("15c. non-close race (62:38) → badge hidden; 📜 판결문: modal card (사건번호 #OSJ-C24 · 주문 A 승소 (62%) · 배심원 13명 · 한 줄 총평) + inline textarea + SVG data URL download + copy fallback toast + close",
               nb["badgeHidden"] and jm["visible"] and not card_miss and not text_miss
               and svg_dec.startswith("<svg") and "1초 판결 · 판결문" in svg_dec and "A 승소 (62%)" in svg_dec
               and jm["dl"].endswith(".svg") and "복사" in cp["toast"]
@@ -1127,22 +1151,24 @@ DataAdapter.loadState().then(function (s) { __st = s; });
         i1 = json.loads(c16.eval("JSON.stringify({judge:__txt('tabBtnJudge'),votes:__txt('lblVotes'),next:__txt('btnNext'),brand:__txt('brandTitle'),lang:document.documentElement.lang,saved:localStorage.getItem('osj_lang_v1'),hint:__txt('judgeHint'),enActive:__has('langBtnEn','active'),koActive:__has('langBtnKo','active'),q:__txt('caseQ')})"))
         c16.eval("__tapAct('langSwitch', {lang:'ja'});")
         flush(c16)
-        i2 = json.loads(c16.eval("JSON.stringify({judge:__txt('tabBtnJudge'),votes:__txt('lblVotes'),lang:document.documentElement.lang,hint:__txt('judgeHint')})"))
+        i2 = json.loads(c16.eval("JSON.stringify({judge:__txt('tabBtnJudge'),votes:__txt('lblVotes'),lang:document.documentElement.lang,hint:__txt('judgeHint'),q:__txt('caseQ')})"))
         c16.eval("__tapAct('langSwitch', {lang:'ko'});")
         flush(c16)
         i3 = json.loads(c16.eval("JSON.stringify({judge:__txt('tabBtnJudge'),lang:document.documentElement.lang,hint:__txt('judgeHint')})"))
-        keys = json.loads(c16.eval("JSON.stringify({ko:Object.keys(OSJ.I18N.ko),en:Object.keys(OSJ.I18N.en),ja:Object.keys(OSJ.I18N.ja)})"))
-        same_keys = set(keys["ko"]) == set(keys["en"]) == set(keys["ja"])
-        check("16a. 🌍 language switch ko→en→ja→ko: core UI text swaps instantly (⚖️ Judge / ⚖️ 判決する), html lang + localStorage saved, hint localized, case content stays",
+        keys = json.loads(c16.eval("JSON.stringify({ko:Object.keys(OSJ.I18N.ko),en:Object.keys(OSJ.I18N.en),ja:Object.keys(OSJ.I18N.ja),es:Object.keys(OSJ.I18N.es)})"))
+        same_keys = set(keys["ko"]) == set(keys["en"]) == set(keys["ja"]) == set(keys["es"])
+        check("16a. 🌍 language switch ko→en→ja→ko: core UI text swaps instantly (⚖️ Judge / ⚖️ 判決する), 사건 본문까지 4개 언어로 전환, html lang + localStorage saved, hint localized",
               i0["judge"] == "⚖️ 판결하기" and i0["votes"] == "내 판결" and i0["brand"] == "1초 판결" and i0["lang"] == "ko"
-              and i1["judge"] == "⚖️ Judge" and i1["votes"] == "My Verdicts" and i1["next"] == "Next Case →" and i1["brand"] == "1-Sec Verdict"
+              and i1["judge"] == "⚖️ Judge" and i1["votes"] == "My Verdicts" and i1["next"] == "Next Case →" and i1["brand"] == "1-Sec Judge"
               and i1["lang"] == "en" and i1["saved"] == "en" and "0 ads" in i1["hint"] and i1["enActive"] and not i1["koActive"]
-              and i1["q"] == py_seed[11][2]
+              and i1["q"] == seed_en["c24"]
               and i2["judge"] == "⚖️ 判決する" and i2["votes"] == "私の判決" and i2["lang"] == "ja" and "広告0個" in i2["hint"]
+              and i2["q"] == seed_ja["c24"]
               and i3["judge"] == "⚖️ 판결하기" and i3["lang"] == "ko" and "광고 0개" in i3["hint"],
               {"en": i1["judge"] + " / " + i1["hint"], "ja": i2["judge"], "ko": i3["judge"]})
-        check("16b. i18n dictionaries: ko/en/ja have identical key sets (>= 15 core UI keys each)",
-              same_keys and len(keys["ko"]) >= 15, {"n": len(keys["ko"])})
+        keys4 = json.loads(c16.eval("JSON.stringify(Object.keys(OSJ.I18N))"))
+        check("16b. i18n dictionaries: ko/en/ja/es 4개 언어가 완전히 같은 키 집합 (>= 200 키) · 빈 값 0",
+              same_keys and set(keys4) == {"ko", "en", "ja", "es"} and len(keys["ko"]) >= 200, {"n": len(keys["ko"]), "langs": keys4})
     except Exception as e:  # noqa
         import traceback
         traceback.print_exc()
@@ -1192,7 +1218,7 @@ DataAdapter.loadState().then(function (s) { __st = s; });
         c18.eval("__click('bigMatchBanner');")
         flush(c18)
         jmp = json.loads(c18.eval("JSON.stringify({judgeVisible:!__has('tabJudge','hidden'),curId:OSJ.state.cases[OSJ.state.curIdx].id,q:__txt('caseQ'),count:__txt('caseCount'),toast:__txt('toast')})"))
-        seed_paths = {r[0]: r[2] for r in py_seed}
+        seed_paths = dict(seed_ko)
 
         def tail_sec(txt):
             m = re.search(r"(\d{2}):(\d{2}):(\d{2})", txt)
@@ -1205,15 +1231,15 @@ DataAdapter.loadState().then(function (s) { __st = s; });
               and jmp["judgeVisible"] and jmp["curId"] == bm["id"] and jmp["q"] == bm["q"] and "빅매치" in jmp["toast"],
               {"timer": bm["timer"], "after1s": bm2["timer"], "id": bm["id"]})
 
-        c18.eval("(function(){ var raw=JSON.parse(localStorage.getItem('osj_local_v1')); for (var i=0;i<30;i++) raw.votes.push({case_id:'c03',user_id:'u_bm'+i,pick:'A',created_at:1766900300+i}); raw.comments.push({id:900,case_id:'c03',user_id:'u_bm1',side:'A',body:'축의금 고민',created_at:1766900400}); raw.comments.push({id:901,case_id:'c03',user_id:'u_bm2',side:'B',body:'모바일 청첩장',created_at:1766900401}); localStorage.setItem('osj_local_v1', JSON.stringify(raw)); OSJ.refreshSilently(); })();")
+        c18.eval("(function(){ var raw=JSON.parse(localStorage.getItem('osj_local_v1')); for (var i=0;i<30;i++) raw.votes.push({case_id:'c03',user_id:'u_bm'+i,pick:'A',created_at:1766900300+i}); raw.comments.push({id:900,case_id:'c03',user_id:'u_bm1',side:'A',body:'초대장 고민',created_at:1766900400}); raw.comments.push({id:901,case_id:'c03',user_id:'u_bm2',side:'B',body:'3년 만의 연락',created_at:1766900401}); localStorage.setItem('osj_local_v1', JSON.stringify(raw)); OSJ.refreshSilently(); })();")
         flush(c18)
         hot = json.loads(c18.eval("JSON.stringify({id:OSJ.state.bigMatchId,q:__txt('bigMatchQ'),mode:DataAdapter.pickBigMatch(OSJ.state.cases, Date.now()).mode,score:DataAdapter.pickBigMatch(OSJ.state.cases, Date.now()).score})"))
         c18.eval("__click('bigMatchBanner');")
         flush(c18)
         hot2 = json.loads(c18.eval("JSON.stringify({curId:OSJ.state.cases[OSJ.state.curIdx].id,q:__txt('caseQ')})"))
         check("18b. hottest seed auto-selected: c03 gets 30 votes + 2 comments → big match switches to c03 (mode hot, score 36); tap jumps to c03",
-              hot["id"] == "c03" and hot["q"] == py_seed[2][2] and hot["mode"] == "hot" and hot["score"] == 36
-              and hot2["curId"] == "c03" and hot2["q"] == py_seed[2][2], hot)
+              hot["id"] == "c03" and hot["q"] == seed_ko["c03"] and hot["mode"] == "hot" and hot["score"] == 36
+              and hot2["curId"] == "c03" and hot2["q"] == seed_ko["c03"], hot)
     except Exception as e:  # noqa
         import traceback
         traceback.print_exc()
@@ -1236,8 +1262,8 @@ DataAdapter.loadState().then(function (s) { __st = s; });
         sd = json.loads(c19.eval(
             "JSON.stringify({all: OSJ.state.cases.every(function(c){ return c.courtLevel===1 && c.appealNote==='' && c.finalized===false && c.reversed===false && Array.isArray(c.history); }),"
             " n: OSJ.state.cases.length, badge: __txt('courtBadge'), noteHidden: __has('appealNoteBox','hidden'), cls1: __has('courtBadge','court-1')})"))
-        check("19a. [3심제 모델] 12 seed cases carry courtLevel=1 / appealNote='' / finalized=false / reversed=false / history=[]; Voter card top shows 심급 배지 '1심 지방법원' & appealNoteBox hidden",
-              sd["all"] and sd["n"] == 12 and sd["badge"] == "1심 지방법원" and sd["noteHidden"] and sd["cls1"], sd)
+        check("19a. [3심제 모델] 24 seed cases carry courtLevel=1 / appealNote='' / finalized=false / reversed=false / history=[]; Voter card top shows 심급 배지 '1심 지방법원' & appealNoteBox hidden",
+              sd["all"] and sd["n"] == 24 and sd["badge"] == "1심 지방법원" and sd["noteHidden"] and sd["cls1"], sd)
 
         q1 = "제가 먼저 계산한 회식비, 더치페이가 맞나요?"
         c19.eval("__click('tabBtnSubmit'); __setval('inCat','친구'); __setval('inQ', %s); __setval('inCtx','제가 카드로 전액 결제'); __setval('inA','더치페이'); __setval('inB','제가 낸 걸로'); __click('btnAddCase');" % json.dumps(q1))
@@ -1293,7 +1319,7 @@ DataAdapter.loadState().then(function (s) { __st = s; });
               {"note": note2, "c": e2["c"], "sim_ok": sim_ok, "toast": e2["toast"]})
 
         v1 = json.loads(c19.eval("JSON.stringify((function(){ var cs=OSJ.state.cases; for(var i=0;i<cs.length;i++) if(cs[i].id===%s){ OSJ.state.curIdx=i; break; } OSJ.switchTab('judge'); OSJ.renderCase(); return {badge: __txt('courtBadge'), noteHidden: __has('appealNoteBox','hidden'), note: __txt('appealNoteText'), label: __txt('appealNoteLabel'), cls2: __has('courtBadge','court-2'), q: __txt('caseQ')}; })())" % json.dumps(mid1)))
-        v0 = json.loads(c19.eval("JSON.stringify((function(){ var cs=OSJ.state.cases; for(var i=0;i<cs.length;i++) if(cs[i].id==='c12'){ OSJ.state.curIdx=i; break; } OSJ.renderCase(); return {badge: __txt('courtBadge'), noteHidden: __has('appealNoteBox','hidden'), cls1: __has('courtBadge','court-1')}; })())"))
+        v0 = json.loads(c19.eval("JSON.stringify((function(){ var cs=OSJ.state.cases; for(var i=0;i<cs.length;i++) if(cs[i].id==='c24'){ OSJ.state.curIdx=i; break; } OSJ.renderCase(); return {badge: __txt('courtBadge'), noteHidden: __has('appealNoteBox','hidden'), cls1: __has('courtBadge','court-1')}; })())"))
         check("19f. [판결하기 카드] 2심 사건 → 심급 배지 '2심 항소심' + 추가 변론 박스 표시(내용=항소 변론, 라벨 '추가 변론') / 1심 시드 사건 → '1심 지방법원' + 변론 박스 숨김",
               v1["badge"] == "2심 항소심" and v1["noteHidden"] is False and v1["note"] == note2 and v1["label"] == "추가 변론"
               and v1["cls2"] and v1["q"] == q1
@@ -1385,7 +1411,7 @@ DataAdapter.loadState().then(function (s) { __st = s; });
     # ── 20. v1.2 나라별 실제 법원 판결문 양식 (ko/en/ja/es/zh-CN/zh-TW + GLOBAL 표준) ──
     try:
         c20 = new_ctx(scan.meta)
-        c20.eval("(function(){ var raw=JSON.parse(localStorage.getItem('osj_local_v1')); for(var i=0;i<8;i++) raw.votes.push({case_id:'c12',user_id:'u_jd'+i,pick:'A',created_at:1766903000+i}); for(var j=0;j<5;j++) raw.votes.push({case_id:'c12',user_id:'u_jdb'+j,pick:'B',created_at:1766903100+j}); localStorage.setItem('osj_local_v1', JSON.stringify(raw)); OSJ.refreshSilently(); })();")
+        c20.eval("(function(){ var raw=JSON.parse(localStorage.getItem('osj_local_v1')); for(var i=0;i<8;i++) raw.votes.push({case_id:'c24',user_id:'u_jd'+i,pick:'A',created_at:1766903000+i}); for(var j=0;j<5;j++) raw.votes.push({case_id:'c24',user_id:'u_jdb'+j,pick:'B',created_at:1766903100+j}); localStorage.setItem('osj_local_v1', JSON.stringify(raw)); OSJ.refreshSilently(); })();")
         flush(c20)
         c20.eval("OSJ.openJudgment(OSJ.state.cases[0]);")
         flush(c20)
@@ -1402,57 +1428,42 @@ DataAdapter.loadState().then(function (s) { __st = s; });
             return d
 
         ko = jd_read("ko")
-        need_ko = ["대한민국 대법원 판결문", "사건번호 #OSJ-C12", "주문", "이유", "배심원 13명", "직인", "A 승소 (62%)", "한 줄 총평", "총 13표 중 A안이 다수의 선택을 받았습니다"]
+        need_ko = ["대한민국 대법원 판결문", "사건번호 #OSJ-C24", "주문", "이유", "배심원 13명", "직인", "A 승소 (62%)", "한 줄 총평", "총 13표 중 A안이 다수의 선택을 받았습니다"]
         miss = [x for x in need_ko if x not in ko["card"]]
-        tneed_ko = ["[1초 판결 · 판결문]", "대한민국 대법원 판결문", "사건번호 #OSJ-C12", "주문: A 승소 (62%)", "배심원 13명", "이유:", "한 줄 총평:", "직인:"]
+        tneed_ko = ["[1초 판결 · 판결문]", "대한민국 대법원 판결문", "사건번호 #OSJ-C24", "주문: A 승소 (62%)", "배심원 13명", "이유:", "한 줄 총평:", "직인:"]
         tmiss = [x for x in tneed_ko if x not in ko["text"]]
         check("20a. 🇰🇷 ko 판결문 = '대한민국 대법원 판결문' 양식 (사건번호 · 주문 · 이유 · 배심원 13명 · 직인) — 모달 카드 + 텍스트 복사 + SVG 모두 동일 양식",
               not miss and not tmiss and "대한민국 대법원 판결문" in ko["svg"] and "A 승소 (62%)" in ko["svg"] and "직인" in ko["svg"],
               {"card_miss": miss, "text_miss": tmiss})
 
         en = jd_read("en")
-        need_en = ["SUPREME COURT VERDICT", "CASE NO. #OSJ-C12", "RULING", "OPINION", "JURY SEAL", "JURY OF 13", "A WINS (62%)", "ONE-LINE SUMMARY"]
+        need_en = ["SUPREME COURT VERDICT", "CASE NO. #OSJ-C24", "RULING", "OPINION", "JURY SEAL", "JURY OF 13", "A WINS (62%)", "ONE-LINE SUMMARY"]
         miss = [x for x in need_en if x not in en["card"]]
-        tne = ["[1-SEC VERDICT · JUDGMENT]", "SUPREME COURT VERDICT", "CASE NO. #OSJ-C12", "RULING: A WINS (62%)", "JURY OF 13", "OPINION:", "JURY SEAL:"]
+        tne = ["[1-SEC JUDGE · JUDGMENT]", "SUPREME COURT VERDICT", "CASE NO. #OSJ-C24", "RULING: A WINS (62%)", "JURY OF 13", "OPINION:", "JURY SEAL:"]
         tmiss = [x for x in tne if x not in en["text"]]
         check("20b. 🇺🇸 en 판결문 = 'SUPREME COURT VERDICT' 양식 (CASE NO. · RULING · OPINION · JURY SEAL · JURY OF 13 · A WINS (62%)) — 카드·텍스트·SVG",
               not miss and not tmiss and "SUPREME COURT VERDICT" in en["svg"] and "A WINS (62%)" in en["svg"] and en["lang"] == "en" and en["dir"] == "ltr",
               {"card_miss": miss, "text_miss": tmiss})
 
         ja = jd_read("ja")
-        need_ja = ["最高裁判所 判決書", "事件番号 #OSJ-C12", "主文", "理由", "判決印", "陪審員 13名", "A 勝訴 (62%)"]
+        need_ja = ["最高裁判所 判決書", "事件番号 #OSJ-C24", "主文", "理由", "判決印", "陪審員 13名", "A 勝訴 (62%)"]
         miss_ja = [x for x in need_ja if x not in ja["card"]]
         es = jd_read("es")
-        need_es = ["SENTENCIA DEL TRIBUNAL", "EXPEDIENTE #OSJ-C12", "FALLO", "MOTIVOS", "SELLO", "JURADO DE 13", "A GANA (62%)"]
+        need_es = ["SENTENCIA DEL TRIBUNAL", "EXPEDIENTE #OSJ-C24", "FALLO", "MOTIVOS", "SELLO", "JURADO DE 13", "A GANA (62%)"]
         miss_es = [x for x in need_es if x not in es["card"]]
         check("20c. 🇯🇵 ja = '最高裁判所 判決書'(事件番号·主文·理由·判決印·陪審員 13名) / 🇪🇸 es = 'SENTENCIA DEL TRIBUNAL'(EXPEDIENTE·FALLO·MOTIVOS·SELLO·JURADO DE 13) — 모달·텍스트·SVG 전환",
               not miss_ja and not miss_es and "最高裁判所 判決書" in ja["svg"] and "SENTENCIA DEL TRIBUNAL" in es["svg"]
               and "SENTENCIA DEL TRIBUNAL" in es["text"], {"ja": miss_ja, "es": miss_es})
 
-        zhc = jd_read("zh-CN")
-        need_zhc = ["最高法院判决书", "案号 #OSJ-C12", "主文", "理由", "陪审员 13名", "A 胜诉 (62%)", "印章"]
-        miss_zhc = [x for x in need_zhc if x not in zhc["card"]]
-        zht = jd_read("zh-TW")
-        need_zht = ["最高法院判決書", "案號 #OSJ-C12", "主文", "理由", "陪審員 13名", "A 勝訴 (62%)", "印章"]
-        miss_zht = [x for x in need_zht if x not in zht["card"]]
-        check("20d. 🇨🇳 zh-CN = '最高法院判决书'(案号·主文·理由) / 🇹🇼 zh-TW = '最高法院判決書'(案號·主文·理由) — 간체/번체 판결문 양식 분리 + 카드·텍스트·SVG",
-              not miss_zhc and not miss_zht and "最高法院判决书" in zhc["svg"] and "最高法院判決書" in zht["svg"]
-              and zhc["lang"] == "zh-CN" and zht["lang"] == "zh-TW", {"zh-CN": miss_zhc, "zh-TW": miss_zht})
-
-        fr = jd_read("fr")
-        need_fr = ["GLOBAL COURT VERDICT", "DOSSIER N° #OSJ-C12", "DISPOSITIF", "MOTIFS", "SCEAU", "JURY DE 13", "A L’EMPORTE (62%)"]
-        miss_fr = [x for x in need_fr if x not in fr["card"]]
-        ru = jd_read("ru")
-        need_ru = ["GLOBAL COURT VERDICT", "ДЕЛО № #OSJ-C12", "РЕЗОЛЮТИВНАЯ ЧАСТЬ", "ОСНОВАНИЯ", "ПЕЧАТЬ", "ПРИСЯЖНЫХ: 13", "A ПОБЕЖДАЕТ (62%)"]
-        miss_ru = [x for x in need_ru if x not in ru["card"]]
-        ar = jd_read("ar")
-        need_ar = ["GLOBAL COURT VERDICT", "رقم القضية #OSJ-C12", "المنطوق", "الأسباب", "الختم", "هيئة محلفين 13", "فاز A (62%)"]
-        miss_ar = [x for x in need_ar if x not in ar["card"]]
-        check("20e. 기타 언어 = 'GLOBAL COURT VERDICT' 국제 표준 템플릿 + 해당 언어 라벨 (fr: DOSSIER N°·DISPOSITIF·MOTIFS·SCEAU / ru: ДЕЛО №·РЕЗОЛЮТИВНАЯ ЧАСТЬ·ОСНОВАНИЯ / ar: رقم القضية·المنطوق·الأسباب + SVG direction=rtl)",
-              not miss_fr and not miss_ru and not miss_ar
-              and "GLOBAL COURT VERDICT" in fr["svg"] and "GLOBAL COURT VERDICT" in ru["svg"] and "GLOBAL COURT VERDICT" in ar["svg"]
-              and 'direction="rtl"' in ar["svg"] and ar["dir"] == "rtl",
-              {"fr": miss_fr, "ru": miss_ru, "ar": miss_ar})
+        # v2.0: 지원 언어는 KO/EN/JA/ES 4개 — 그 외 모든 언어 코드는 영어(EN)로 폴백
+        fb = json.loads(c20.eval("JSON.stringify({fr: OSJ.matchLang('fr-FR'), de: OSJ.matchLang('de-DE'), zh: OSJ.matchLang('zh-CN'), pt: OSJ.matchLang('pt-BR'), ko: OSJ.matchLang('ko-KR'), ja: OSJ.matchLang('ja-JP'), es: OSJ.matchLang('es-MX'), en: OSJ.matchLang('en-US')})"))
+        check("20d. v2.0 지원 언어 = KO/EN/JA/ES 4개뿐 · 그 외 모든 언어(fr/de/zh/pt…)는 영어(EN)로 자동 폴백",
+              fb == {"fr": "en", "de": "en", "zh": "en", "pt": "en", "ko": "ko", "ja": "ja", "es": "es", "en": "en"}, fb)
+        check("20e. 4개 언어 판결문 양식 모두 존재 (ko 대한민국 대법원 / en SUPREME COURT VERDICT / ja 最高裁判所 判決書 / es SENTENCIA DEL TRIBUNAL) — 카드·텍스트·SVG",
+              all(x in ko["card"] for x in ["대한민국 대법원 판결문"]) and all(x in en["card"] for x in ["SUPREME COURT VERDICT"])
+              and all(x in ja["card"] for x in ["最高裁判所 判決書"]) and all(x in es["card"] for x in ["SENTENCIA DEL TRIBUNAL"])
+              and "GLOBAL COURT VERDICT" not in en["card"] and "GLOBAL COURT VERDICT" not in ko["card"],
+              {"ko": "대한민국 대법원 판결문" in ko["card"], "en": "SUPREME COURT VERDICT" in en["card"], "ja": "最高裁判所 判決書" in ja["card"], "es": "SENTENCIA DEL TRIBUNAL" in es["card"]})
 
         # 3심 확정 판결문의 영문 양식: 기각=AFFIRMED / 파기환송=OVERTURNED
         c19.eval("__tapAct('langSwitch', {lang:'en'});")
@@ -1475,7 +1486,7 @@ DataAdapter.loadState().then(function (s) { __st = s; });
 
     # ── 21. v1.2 15개 언어 사전 완전성 · ar RTL · 자동 감지 · 드롭다운 · sw v3 · Voter 광고 0 ──
     try:
-        LANG15 = ["ko", "en", "ja", "zh-CN", "zh-TW", "es", "pt", "fr", "de", "id", "vi", "th", "hi", "ar", "ru"]
+        LANG4 = ["ko", "en", "ja", "es"]
         c21 = new_ctx(scan.meta)
         info = json.loads(c21.eval(
             "JSON.stringify({langs: OSJ.LANGS.map(function(l){return l.code;}), i18nKeys: Object.keys(OSJ.I18N),"
@@ -1483,7 +1494,8 @@ DataAdapter.loadState().then(function (s) { __st = s; });
             " perLang: (function(){ var o={}; Object.keys(OSJ.I18N).forEach(function(k){ o[k]=Object.keys(OSJ.I18N[k]).length; }); return o; })(),"
             " sameSets: (function(){ var base=Object.keys(OSJ.I18N.ko).sort().join('|'); var bad=[]; Object.keys(OSJ.I18N).forEach(function(l){ if (Object.keys(OSJ.I18N[l]).sort().join('|') !== base) bad.push(l); }); return bad; })(),"
             " empty: (function(){ var bad=[]; Object.keys(OSJ.I18N).forEach(function(l){ Object.keys(OSJ.I18N[l]).forEach(function(k){ var v=OSJ.I18N[l][k]; if (typeof v!=='string' || !v.trim()) bad.push(l+'.'+k); }); }); return bad; })(),"
-            " rtl: OSJ.LANGS.filter(function(l){return l.rtl;}).map(function(l){return l.code;})})"))
+            " rtl: OSJ.LANGS.filter(function(l){return l.rtl;}).map(function(l){return l.code;}),"
+            " chips: OSJ.LANGS.map(function(l){ return l.short; })})"))
         req_keys = ["appTitle", "statVotes", "statMatch", "statStreak", "statVoters", "tabJudge", "tabSubmit", "tabMine", "btnShare", "btnNext",
                     "formTitle", "formLead", "btnAddCase", "mineTitle", "mineLead", "judgmentTitle", "hintLocal", "hintLive", "bigMatchTag",
                     "court1", "court2", "court3", "badgeAppeal", "badgeFinal", "badgeReverse2", "badgeReverse3", "badgeAffirm",
@@ -1491,72 +1503,83 @@ DataAdapter.loadState().then(function (s) { __st = s; });
                     "appealFeeTitle3", "appealFeeDesc3", "appealNext", "appealFree2", "appealFree3", "appealEmpty", "appealDone2", "appealDone3",
                     "rulingAffirmed", "rulingReversed", "resultAgree", "resultDissent", "resultFirst", "jdAffirmed", "jdOverturned",
                     "jdHeader", "jdBrand", "jdCaseNo", "jdRuling", "jdOpinion", "jdJury", "jdSeal", "jdSummary", "jdOrderWin", "jdCommentWinner",
-                    "rank1", "rank2", "rank3", "rank4", "rank5", "rank6", "rank7", "rank8", "rank9"]
+                    "rank1", "rank2", "rank3", "rank4", "rank5", "rank6", "rank7", "rank8", "rank9",
+                    # v2.0 신규: 판결 도장 · 토스트 · 빈 상태 · 잠금 시트 · 알림 · 테마 · 카테고리
+                    "stampText", "closeBadge", "ctxFallback", "verdictFirstTpl", "verdictAgreeTpl", "verdictDissentTpl", "verdictDescTpl",
+                    "toastReversal", "toastTooFast", "toastCapped", "ticketToast", "toastVoteFail", "toastConn",
+                    "shareCaseTpl", "shareMineTpl", "shareJudgmentTitle", "deepLinkToast",
+                    "commentPh", "btnComment", "commentEmpty", "commentMoreTpl", "commentMineTag", "commentNone", "commentFailToast",
+                    "personaCardTitle", "personaNameIce", "personaNameWarm", "personaNameBalance", "personaNameFire",
+                    "emptyMineTitle", "emptyMineDesc", "btnFirstCase", "revealPendingTpl", "revealFirst", "revealFinal", "revealParticipantsTpl",
+                    "gateBadge", "gateTitle", "gateDesc", "gateWatchBtn", "gateTicketBtnTpl", "gateLaterBtn", "iapBtnTpl", "priceLabel",
+                    "srcLocal", "srcLive", "detailNational", "detailCatStats", "detailCommentsAll", "detailMyCase",
+                    "catLove", "catWork", "catFriends", "catFamily", "catMoney", "catDaily",
+                    "formMsgEmpty", "formMsgOk", "toastSubmitted", "btnClose",
+                    "notifyCaseTitle", "notifyBodyTpl", "notifyTestShort", "notifyAriaOn", "notifyAriaOff", "notifyAriaDenied", "notifyAriaUnsupported",
+                    "toastNotifyOn", "toastNotifyOff", "toastNotifyDenied", "toastNotifyUnsupported", "toastNotifyTest", "toastNotifyNeedOn",
+                    "themeToggle", "regionName", "globalName"]
         miss_keys = [k for k in req_keys if k not in info["koKeys"]]
-        check("21a. 15개 언어 사전 완전성: OSJ.I18N = ko,en,ja,zh-CN,zh-TW,es,pt,fr,de,id,vi,th,hi,ar,ru (15개) · 모든 언어 키 집합 동일 · 빈 값 0 · 탭/버튼/계급(rank1~9)/결과/판결문 헤더/항소 버튼 키 %d종 전부 포함 (총 %d키)" % (len(req_keys), len(info["koKeys"])),
-              info["langs"] == LANG15 and info["i18nKeys"] == LANG15 and not info["sameSets"] and not info["empty"] and not miss_keys
-              and len(info["koKeys"]) >= 70 and all(v == len(info["koKeys"]) for v in info["perLang"].values())
-              and info["rtl"] == ["ar"] and all(info["perLang"].get(l) == len(info["koKeys"]) for l in LANG15),
-              {"langs": len(info["langs"]), "keys": len(info["koKeys"]), "missing": miss_keys, "sameSets_bad": info["sameSets"], "empty": info["empty"][:5]})
+        check("21a. 4개 언어(KO/EN/JA/ES) 사전 완전성: OSJ.I18N = ko,en,ja,es · 모든 언어 키 집합 동일 · 빈 값 0 · 탭/버튼/계급(rank1~9)/결과/판결문/3심제/토스트/알림/빈 상태 키 %d종 포함 (총 %d키)" % (len(req_keys), len(info["koKeys"])),
+              info["langs"] == LANG4 and info["i18nKeys"] == LANG4 and not info["sameSets"] and not info["empty"] and not miss_keys
+              and len(info["koKeys"]) >= 240 and all(v == len(info["koKeys"]) for v in info["perLang"].values())
+              and info["rtl"] == [] and info["chips"] == ["KO", "EN", "JA", "ES"],
+              {"langs": info["langs"], "keys": len(info["koKeys"]), "missing": miss_keys[:8], "sameSets_bad": info["sameSets"], "empty": info["empty"][:5]})
 
-        c21.eval("__tapAct('langSwitch', {lang:'ar'});")
+        # 21b: 🇪🇸 스페인어(ES) 선택 → UI 전체 스페인어 전환
+        c21.eval("__tapAct('langSwitch', {lang:'es'});")
         flush(c21)
-        ar = json.loads(c21.eval("JSON.stringify({lang: document.documentElement.lang, dir: document.documentElement.dir, st: OSJ.state.lang, tab: __txt('tabBtnJudge'), brand: __txt('brandTitle'), badge: __txt('courtBadge'), rank: __txt('rankName'), hint: __txt('judgeHint'), saved: localStorage.getItem('osj_lang_v1'), sel: __val('langSelect'), koActive: __has('langBtnKo','active')})"))
-        c21.eval("__tapAct('langSwitch', {lang:'ru'});")
-        flush(c21)
-        ru = json.loads(c21.eval("JSON.stringify({lang: document.documentElement.lang, dir: document.documentElement.dir, tab: __txt('tabBtnJudge'), brand: __txt('brandTitle')})"))
-        c21.eval("__tapAct('langSwitch', {lang:'en'});")
-        flush(c21)
-        en2 = json.loads(c21.eval("JSON.stringify({lang: document.documentElement.lang, dir: document.documentElement.dir})"))
-        check("21b. 아랍어(ar) 선택 → <html lang='ar' dir='rtl'> 자동 전환 + 탭 '⚖️ احكم'·브랜드 'حكم في ثانية'·심급 배지 아랍어·계급 'محلف مواطن'·힌트 아랍어·localStorage 저장·드롭다운 동기화 / ru 선택 → dir='ltr' / en → dir='ltr'",
-              ar["lang"] == "ar" and ar["dir"] == "rtl" and ar["st"] == "ar" and ar["tab"] == "⚖️ احكم"
-              and ar["brand"] == "حكم في ثانية" and ar["badge"] == "الدرجة الأولى · المحكمة المحلية" and ar["rank"] == "محلف مواطن"
-              and "0 إعلانات" in ar["hint"] and ar["saved"] == "ar" and ar["sel"] == "ar" and ar["koActive"] is False
-              and ru["lang"] == "ru" and ru["dir"] == "ltr" and ru["tab"] == "⚖️ Судить" and ru["brand"] == "Приговор за 1 сек"
-              and en2["lang"] == "en" and en2["dir"] == "ltr", {"ar": ar["tab"] + " / " + ar["dir"], "ru": ru["tab"]})
+        es = json.loads(c21.eval("JSON.stringify({lang: document.documentElement.lang, dir: document.documentElement.dir, st: OSJ.state.lang, tab: __txt('tabBtnJudge'), brand: __txt('brandTitle'), badge: __txt('courtBadge'), rank: __txt('rankName'), hint: __txt('judgeHint'), saved: localStorage.getItem('osj_lang_v1'), koActive: __has('langBtnKo','active'), esActive: __has('langBtnEs','active'), q: __txt('caseQ'), d: {tab: OSJ.I18N.es.tabJudge, brand: OSJ.I18N.es.appTitle, badge: OSJ.I18N.es.court1, rank: OSJ.I18N.es.rank1, hint: OSJ.I18N.es.hintLocal}}) "))
+        check("21b. 🇪🇸 스페인어(ES) 선택 → <html lang='es' dir='ltr'> · 탭 '⚖️ Juzgar'·브랜드 'Veredicto 1s'·심급 배지·계급·힌트 전부 스페인어 · 사건 본문도 ES · localStorage 저장 · ES 칩 active / KO 칩 off",
+              es["lang"] == "es" and es["dir"] == "ltr" and es["st"] == "es" and es["saved"] == "es" and es["esActive"] and not es["koActive"]
+              and es["tab"] == es["d"]["tab"] == "⚖️ Juzgar" and es["brand"] == es["d"]["brand"] == "Veredicto 1s"
+              and es["badge"] == es["d"]["badge"] and es["rank"] == es["d"]["rank"] and es["hint"] == es["d"]["hint"]
+              and es["q"] == seed_es["c24"], es)
 
-        # navigator.language 자동 감지 (저장값 없을 때)
+        # 21c: navigator.language 자동 감지 (저장값 없을 때): ko→KO, ja→JA, es→ES, 그 외 모든 국가→EN
         det = []
-        for nav, exp in [("ko-KR", "ko"), ("ar-SA", "ar"), ("zh-TW", "zh-TW"), ("zh-Hans-CN", "zh-CN"), ("pt-BR", "pt"), ("fr-FR", "fr"), ("vi-VN", "vi"), ("xx-YY", "ko")]:
+        for nav, exp in [("ko-KR", "ko"), ("ja-JP", "ja"), ("es-ES", "es"), ("es-MX", "es"), ("en-US", "en"), ("fr-FR", "en"), ("de-DE", "en"), ("zh-CN", "en"), ("xx-YY", "en")]:
             cd = new_ctx(scan.meta, nav_lang=nav)
-            got = json.loads(cd.eval("JSON.stringify({st: OSJ.state.lang, lang: document.documentElement.lang, dir: document.documentElement.dir})"))
-            det.append({"nav": nav, "exp": exp, "got": got["st"], "dir": got["dir"]})
+            got = json.loads(cd.eval("JSON.stringify({st: OSJ.state.lang, lang: document.documentElement.lang, dir: document.documentElement.dir, q: __txt('caseQ')})"))
+            det.append({"nav": nav, "exp": exp, "got": got["st"], "dir": got["dir"], "q": got["q"]})
         bad_det = [x for x in det if x["got"] != x["exp"]]
-        cd_saved = new_ctx(scan.meta, local={"osj_lang_v1": "vi"}, nav_lang="en-US")
+        cd_saved = new_ctx(scan.meta, local={"osj_lang_v1": "ja"}, nav_lang="en-US")
         saved_lang = json.loads(cd_saved.eval("JSON.stringify({st: OSJ.state.lang, lang: document.documentElement.lang, tab: __txt('tabBtnJudge')})"))
-        check("21c. navigator.language 자동 감지: ko-KR→ko · ar-SA→ar(dir=rtl) · zh-TW→zh-TW · zh-Hans-CN→zh-CN · pt-BR→pt · fr-FR→fr · vi-VN→vi · 미지원 xx→ko / 저장된 언어(vi)가 기기 언어(en-US)보다 우선",
-              not bad_det and det[1]["dir"] == "rtl" and det[0]["dir"] == "ltr"
-              and saved_lang["st"] == "vi" and saved_lang["lang"] == "vi" and saved_lang["tab"] == "⚖️ Phán quyết",
+        check("21c. navigator.language 자동 감지: ko-KR→ko · ja-JP→ja · es-ES/es-MX→es · en-US→en · 그 외 모든 국가(fr/de/zh/xx)→en(해외 기기 영어 기본) · 감지 언어로 사건 본문도 전환 / 저장된 언어(ja)가 기기 언어(en-US)보다 우선",
+              not bad_det and all(x["dir"] == "ltr" for x in det)
+              and det[0]["q"] == seed_ko["c24"] and det[1]["q"] == seed_ja["c24"] and det[2]["q"] == seed_es["c24"]
+              and det[4]["q"] == seed_en["c24"] and det[5]["q"] == seed_en["c24"]
+              and saved_lang["st"] == "ja" and saved_lang["lang"] == "ja" and saved_lang["tab"] == "⚖️ 判決する",
               {"bad": bad_det, "saved": saved_lang})
 
-        m_sel = re.search(r'<select[^>]*id="langSelect"[^>]*>(.*?)</select>', html, flags=re.S)
-        opts = re.findall(r'<option value="([^"]+)"', m_sel.group(1)) if m_sel else []
-        c21.eval("__setval('langSelect', 'de'); __ensure('langSelect').dispatch('change');")
+        # 21d: 헤더 언어 선택 칩 (KO / EN / JA / ES) — data-lang 4개 + 클릭 즉시 전환
+        chips = re.findall(r'data-lang="([a-z]+)"', html)
+        has_sel = 'id="langSelect"' in html
+        c21.eval("__tapAct('langSwitch', {lang:'en'});")
         flush(c21)
-        de = json.loads(c21.eval("JSON.stringify({st: OSJ.state.lang, lang: document.documentElement.lang, dir: document.documentElement.dir, tab: __txt('tabBtnJudge'), brand: __txt('brandTitle'), judge: __txt('tabBtnMine'), hint: __txt('judgeHint'), saved: localStorage.getItem('osj_lang_v1')})"))
-        c21.eval("__setval('langSelect', 'hi'); __ensure('langSelect').dispatch('change');")
-        flush(c21)
-        hi = json.loads(c21.eval("JSON.stringify({st: OSJ.state.lang, tab: __txt('tabBtnJudge'), brand: __txt('brandTitle')})"))
-        check("21d. 상단 15개 언어 드롭다운(#langSelect <option> 15개 = 15개 코드와 일치) → change 이벤트로 즉시 전환: de → 탭 '⚖️ Urteilen'·브랜드 '1-Sek-Urteil'·'📋 Meine Fälle'·'0 Werbung' 힌트 / hi → '⚖️ फ़ैसला करें'·'1-सेकंड फ़ैसला'",
-              opts == LANG15 and de["st"] == "de" and de["lang"] == "de" and de["dir"] == "ltr" and de["tab"] == "⚖️ Urteilen"
-              and de["brand"] == "1-Sek-Urteil" and de["judge"] == "📋 Meine Fälle" and "0 Werbung" in de["hint"] and de["saved"] == "de"
-              and hi["st"] == "hi" and hi["tab"] == "⚖️ फ़ैसला करें" and hi["brand"] == "1-सेकंड फ़ैसला",
-              {"opts": len(opts), "de": de["tab"], "hi": hi["tab"]})
+        en2 = json.loads(c21.eval("JSON.stringify({st: OSJ.state.lang, lang: document.documentElement.lang, tab: __txt('tabBtnJudge'), brand: __txt('brandTitle'), mine: __txt('tabBtnMine'), hint: __txt('judgeHint'), saved: localStorage.getItem('osj_lang_v1'), enActive: __has('langBtnEn','active'), esActive: __has('langBtnEs','active'), chipTexts: ['langBtnKo','langBtnEn','langBtnJa','langBtnEs'].map(function(i){ return __txt(i); })})"))
+        check("21d. 헤더 언어 선택 칩 KO/EN/JA/ES(data-lang 4개 · 15개 언어 드롭다운 제거) → 칩 클릭으로 즉시 전환: en → 탭 '⚖️ Judge'·브랜드 '1-Sec Judge'·'📋 My Cases'·'0 ads' 힌트·저장 en·EN 칩 active(ES off)",
+              sorted(chips) == ["en", "es", "ja", "ko"] and not has_sel and en2["st"] == "en" and en2["lang"] == "en" and en2["tab"] == "⚖️ Judge"
+              and en2["brand"] == "1-Sec Judge" and en2["mine"] == "📋 My Cases" and "0 ads" in en2["hint"] and en2["saved"] == "en"
+              and en2["enActive"] and not en2["esActive"] and en2["chipTexts"] == ["KO", "EN", "JA", "ES"],
+              {"chips": sorted(chips), "en": en2["tab"], "chipTexts": en2["chipTexts"]})
 
-        # 15개 언어 전체 즉시 전환 루프: html lang/dir + 브랜드·탭이 사전 값과 일치
+        # 21e: 4개 언어 전수 즉시 전환 루프: html lang + 브랜드·탭·사건 본문이 사전/시드 값과 일치
+        SEED_Q_BY_LANG = {"ko": seed_ko, "en": seed_en, "ja": seed_ja, "es": seed_es}
         loop_bad = []
-        for code in LANG15:
+        for code in LANG4:
             c21.eval("__tapAct('langSwitch', {lang: %s});" % json.dumps(code))
             flush(c21)
-            g = json.loads(c21.eval("JSON.stringify({st: OSJ.state.lang, lang: document.documentElement.lang, dir: document.documentElement.dir, brand: __txt('brandTitle'), tab: __txt('tabBtnJudge'), saved: localStorage.getItem('osj_lang_v1'), d: {brand: OSJ.I18N[OSJ.state.lang].appTitle, tab: OSJ.I18N[OSJ.state.lang].tabJudge}}) "))
-            want_dir = "rtl" if code == "ar" else "ltr"
-            if not (g["st"] == code and g["lang"] == code and g["dir"] == want_dir and g["brand"] == g["d"]["brand"] and g["tab"] == g["d"]["tab"] and g["saved"] == code):
+            g = json.loads(c21.eval("JSON.stringify({st: OSJ.state.lang, lang: document.documentElement.lang, dir: document.documentElement.dir, brand: __txt('brandTitle'), tab: __txt('tabBtnJudge'), q: __txt('caseQ'), saved: localStorage.getItem('osj_lang_v1'), d: {brand: OSJ.I18N[OSJ.state.lang].appTitle, tab: OSJ.I18N[OSJ.state.lang].tabJudge}}) "))
+            if not (g["st"] == code and g["lang"] == code and g["dir"] == "ltr" and g["brand"] == g["d"]["brand"] and g["tab"] == g["d"]["tab"] and g["saved"] == code and g["q"] == SEED_Q_BY_LANG[code]["c24"]):
                 loop_bad.append({"code": code, "g": g})
-        check("21e. 15개 언어 전수 즉시 전환 (ko→en→ja→zh-CN→zh-TW→es→pt→fr→de→id→vi→th→hi→ar→ru): 각 언어 html lang 일치 · dir(ar만 rtl) · 브랜드/판결하기 탭이 해당 사전 값으로 교체 · localStorage 저장",
+        check("21e. 4개 언어 전수 즉시 전환 (ko→en→ja→es): 각 언어 html lang 일치 · dir ltr · 브랜드/판결하기 탭이 해당 사전 값으로 교체 · 사건 본문도 해당 언어 · localStorage 저장",
               not loop_bad, loop_bad[:2])
 
         sw_txt = (WWW / "sw.js").read_text(encoding="utf-8")
-        check("21f. sw.js 캐시 버전 = 'one-sec-judge-shell-v4' (v1.3 배포 시 이전 셸 캐시 무효화 + og 이미지 셸 캐시)", "one-sec-judge-shell-v4" in sw_txt and "one-sec-judge-shell-v3" not in sw_txt and "og-image-1024x500.png" in sw_txt, {"v4": "one-sec-judge-shell-v4" in sw_txt})
+        check("21f. sw.js 캐시 버전 = 'one-sec-judge-shell-v6' (v2.0 배포 후 번역 수정 배포 시 이전 셸 캐시 무효화) + push · notificationclick 핸들러(클릭 시 ?case= 딥링크) 포함",
+              "one-sec-judge-shell-v6" in sw_txt and "one-sec-judge-shell-v5" not in sw_txt and "og-image-1024x500.png" in sw_txt
+              and "addEventListener('push'" in sw_txt and "addEventListener('notificationclick'" in sw_txt
+              and "showNotification" in sw_txt and "case=" in sw_txt, {"v6": "one-sec-judge-shell-v6" in sw_txt})
 
         # Voter 광고 0개 재확인 (v1.2 정적 + 런타임)
         app_js = (WWW / "js" / "app.js").read_text(encoding="utf-8")
@@ -1580,11 +1603,13 @@ DataAdapter.loadState().then(function (s) { __st = s; });
     try:
         SHARE_BASE = "https://junamlee50-cmyk.github.io/one-sec-judge-app/app/"
         OG_REQ = {
-            "og:title": "⚖️ 1초 판결 | 누가 더 잘못했어? 1초 만에 판결!",
-            "og:description": "고민 올리고 전 세계 배심원에게 1초 판결 받기 · 1심 → 항소심 → 대법원 3심제",
+            "og:title": "1-Sec Judge | 1초 판결 — Vote A vs B in 1 Second",
+            "og:description": "Post your dilemma and get a 1-second verdict from the world · District → Appeal → Supreme Court · KO · EN · JA · ES",
             "og:image": SHARE_BASE + "og-image-1024x500.png",
             "og:url": SHARE_BASE,
         }
+        TITLE_V2 = "<title>1-Sec Judge | 1초 판결 — Vote A vs B in 1 Second</title>"
+        DESC_V2 = 'name="description" content="1-Sec Judge (1초 판결)' 
 
         def og_missing(text):
             miss = []
@@ -1593,6 +1618,10 @@ DataAdapter.loadState().then(function (s) { __st = s; });
                     miss.append(k)
             if '<meta name="twitter:card" content="summary_large_image">' not in text:
                 miss.append("twitter:card")
+            if TITLE_V2 not in text:
+                miss.append("title")
+            if DESC_V2 not in text:
+                miss.append("description")
             return miss
 
         www_html2 = (WWW / "index.html").read_text(encoding="utf-8")
@@ -1610,7 +1639,7 @@ DataAdapter.loadState().then(function (s) { __st = s; });
                    and (WWW / "sw.js").read_bytes() == (ROOT / "docs" / "app" / "sw.js").read_bytes()
                    and (WWW / "js" / "ads.js").read_bytes() == (ROOT / "docs" / "app" / "js" / "ads.js").read_bytes())
         app_src22 = (WWW / "js" / "app.js").read_text(encoding="utf-8")
-        check("22a. 공유 OG 태그(og:title/description/image/url + twitter:card) — www/index.html·docs/index.html·docs/app/index.html 3곳 모두 + 1024×500 og 이미지 + docs/app 동기화 + app.js에 URLSearchParams·?case=·SHARE_APP_URL 상수",
+        check("22a. v2.0 글로벌 OG 태그(1-Sec Judge | 1초 판결 — Vote A vs B in 1 Second · <title>·description·og:title·og:description·twitter:card) — www/index.html·docs/index.html·docs/app/index.html 3곳 모두 + 1024×500 og 이미지 + docs/app 동기화 + app.js에 URLSearchParams·?case=·SHARE_APP_URL 상수",
               not m_www and not m_idx and not m_app and img_ok and sync_ok
               and SHARE_BASE in app_src22 and "URLSearchParams" in app_src22 and "?case=" in app_src22
               and "navigator.share" in app_src22 and "judgmentShareBtn" in www_html2 and "judgmentShareBtn" in app_src22,
@@ -1677,12 +1706,12 @@ DataAdapter.loadState().then(function (s) { __st = s; });
         # 런타임: 앱 시작 ?case=c05 → 해당 사건으로 직행 (판결하기 탭 · 해당 사건 최상단 표시)
         c22d = new_ctx(scan.meta, search="?utm_source=kakao&case=c05")
         dl = json.loads(c22d.eval("JSON.stringify({id: OSJ.state.cases[OSJ.state.curIdx].id, q: __txt('caseQ'), cnt: __txt('caseCount'), judgeHidden: __has('tabJudge','hidden'), submitHidden: __has('tabSubmit','hidden'), deep: OSJ.state.deepLinkCaseId, toast: __txt('toast')})"))
-        exp5 = [s for s in py_seed if s[0] == "c05"][0][2]
+        exp5 = seed_ko["c05"]
         c22d.eval("__click('btnA');")
         flush(c22d)
         voted = json.loads(c22d.eval("JSON.stringify({my: OSJ.state.myVotes['c05'] || null, title: __txt('verdictTitle'), revealed: __has('choicesWrap','revealed')})"))
-        check("22f. 딥링크 ?case=c05(&utm…) → 앱 시작 즉시 ⚖️ 판결하기 탭에서 c05 사건 표시(문제 일치, 8 / 12) + 1클릭 투표 가능 · deepLinkCaseId=c05 · 토스트 안내",
-              dl["id"] == "c05" and dl["q"] == exp5 and dl["cnt"] == "8 / 12" and (not dl["judgeHidden"])
+        check("22f. 딥링크 ?case=c05(&utm…) → 앱 시작 즉시 ⚖️ 판결하기 탭에서 c05 사건 표시(문제 일치, 20 / 24) + 1클릭 투표 가능 · deepLinkCaseId=c05 · 토스트 안내",
+              dl["id"] == "c05" and dl["q"] == exp5 and dl["cnt"] == "20 / 24" and (not dl["judgeHidden"])
               and dl["submitHidden"] and dl["deep"] == "c05" and "공유" in dl["toast"]
               and voted["my"] == "A" and voted["revealed"],
               {"id": dl["id"], "cnt": dl["cnt"], "toast": dl["toast"][:40]})
@@ -1690,12 +1719,180 @@ DataAdapter.loadState().then(function (s) { __st = s; });
         # 런타임: 없는 id ?case=zzz → 기본 첫 사건(c12)으로 안전 폴백
         c22u = new_ctx(scan.meta, search="?case=zzz_nope")
         un = json.loads(c22u.eval("JSON.stringify({id: OSJ.state.cases[OSJ.state.curIdx].id, cnt: __txt('caseCount'), deep: OSJ.state.deepLinkCaseId, judgeHidden: __has('tabJudge','hidden')})"))
-        check("22g. 없는 사건 ?case=zzz_nope → 오류 없이 기본 첫 사건(c12 · 1 / 12)으로 폴백",
-              un["id"] == "c12" and un["cnt"] == "1 / 12" and un["deep"] is None and (not un["judgeHidden"]), un)
+        check("22g. 없는 사건 ?case=zzz_nope → 오류 없이 기본 첫 사건(c24 · 1 / 24)으로 폴백",
+              un["id"] == "c24" and un["cnt"] == "1 / 24" and un["deep"] is None and (not un["judgeHidden"]), un)
     except Exception as e:  # noqa
         import traceback
         traceback.print_exc()
         check("22. v1.3 share deep link / OG runtime (QuickJS)", False, repr(e))
+
+    # ── 23. v2.0: 다크 법정 UI · 도장/게이지 · 라이트 토글 · 🔔 알림 · Supabase 스키마 · 미리보기 ──
+    try:
+        html_v2 = (WWW / "index.html").read_text(encoding="utf-8")
+        theme_tokens = ["#0D0F14", "#161922", "#262B38", "#FF453A", "#00C7BE", "#F5B700"]
+        miss_tok = [x for x in theme_tokens if x not in html_v2]
+        v2_marks = ["stampSlam", "gold-pulse", "gauge-seg", "verdict-stamp", 'id="verdictStamp"', 'id="gaugeA"', 'id="gaugeB"',
+                    'html[data-theme="light"]', 'id="themeBtn"', 'id="notifyBtn"', 'id="notifyTestBtn"',
+                    'data-theme="dark"', "prefers-reduced-motion", "choice-btn", '.choices::after']
+        miss_marks = [m for m in v2_marks if m not in html_v2]
+        check("23a. v2.0 다크 법정 UI: 딥 차콜 #0D0F14 · 서피스 #161922 · 경계 #262B38 · A 버밀리온 #FF453A vs B 틸 #00C7BE · 코트 골드 #F5B700 + VERDICT 도장(stampSlam 0.35s) · 결과 게이지 · 골드 펄스 · 라이트 토글(html[data-theme=light]) · 🔔 알림 버튼",
+              not miss_tok and not miss_marks, {"miss_tok": miss_tok, "miss_marks": miss_marks})
+
+        # 23b: 런타임 — 투표 직후 도장 slam + 게이지 width 슬라이드
+        c23 = new_ctx(scan.meta)
+        c23.eval("__advance(900); __click('btnA');")
+        flush(c23)
+        c23.eval("__frame();")
+        flush(c23)
+        r = json.loads(c23.eval("JSON.stringify({show: __has('verdictBox','show'), slam: __has('verdictStamp','slam'), stamp: __txt('verdictStamp'), pulse: __has('verdictBox','gold-pulse'), gA: __els['gaugeA'].style.width, gB: __els['gaugeB'].style.width, lblA: __txt('gaugeLblA'), pctA: __txt('pctA'), title: __txt('verdictTitle')})"))
+        check("23b. 판결 직후(런타임): verdictBox.show + 도장 '판결 완료!' 에 slam 애니메이션 클래스 · 게이지 A 100%/B 0% 슬라이드(raf) · 첫 판결은 gold-pulse 없음 · 제목 '첫 판결 등록 완료!'",
+              r["show"] and r["slam"] and r["stamp"] == "판결 완료!" and (not r["pulse"]) and r["gA"] == "100%" and r["gB"] == "0%"
+              and r["lblA"] == "A 100%" and r["pctA"] == "100%" and "첫 판결 등록 완료" in r["title"], r)
+
+        # 23c: 합의 일치 → 골드 펄스
+        c23.eval("(function(){ var raw=JSON.parse(localStorage.getItem('osj_local_v1')); for (var i=0;i<5;i++) raw.votes.push({case_id:'c24',user_id:'u_p'+i,pick:'A',created_at:1766900500+i}); localStorage.setItem('osj_local_v1', JSON.stringify(raw)); OSJ.refreshSilently(); })();")
+        flush(c23)
+        c23.eval("__click('btnA');")
+        flush(c23)
+        c23.eval("__frame();")
+        flush(c23)
+        r = json.loads(c23.eval("JSON.stringify({pulse: __has('verdictBox','gold-pulse'), title: __txt('verdictTitle'), gA: __els['gaugeA'].style.width, gB: __els['gaugeB'].style.width, slam: __has('verdictStamp','slam')})"))
+        check("23c. 다수 의견과 같은 선택 → 합의 일치 골드 펄스(gold-pulse) + '다수결 일치!' + 게이지 비율(A 100% : B 0%) 슬라이드 애니메이션 · 도장 slam 유지",
+              r["pulse"] and "다수결 일치" in r["title"] and r["slam"] and r["gA"].endswith("%") and r["gB"].endswith("%") and r["gA"] != r["gB"], r)
+
+        # 23d: 라이트/다크 토글
+        d0 = json.loads(c23.eval("JSON.stringify({theme: OSJ.state.theme, icon: __txt('themeBtn')})"))
+        c23.eval("__click('themeBtn');")
+        d1 = json.loads(c23.eval("JSON.stringify({theme: OSJ.state.theme, saved: localStorage.getItem('osj_theme_v1'), icon: __txt('themeBtn')})"))
+        c23.eval("__click('themeBtn');")
+        d2 = json.loads(c23.eval("JSON.stringify({theme: OSJ.state.theme, saved: localStorage.getItem('osj_theme_v1'), icon: __txt('themeBtn')})"))
+        check("23d. 라이트/다크 토글(#themeBtn): 기본 다크(state.theme='dark'·아이콘 ☀️) → 클릭 시 라이트 전환(localStorage osj_theme_v1='light'·아이콘 🌙) → 다시 dark 복귀(☀️)",
+              d0["theme"] == "dark" and d0["icon"] == "☀️" and d1["theme"] == "light" and d1["saved"] == "light" and d1["icon"] == "🌙"
+              and d2["theme"] == "dark" and d2["saved"] == "dark" and d2["icon"] == "☀️", {"d0": d0, "d1": d1, "d2": d2})
+
+        # 23e: 알림 토글 — Notification 미지원 기기
+        c23n0 = new_ctx(scan.meta)
+        c23n0.eval("__click('notifyBtn');")
+        flush(c23n0)
+        r = json.loads(c23n0.eval("JSON.stringify({st: OSJ.state.notify, saved: localStorage.getItem('osj_notify_v1'), toast: __txt('toast'), testHidden: __has('notifyTestBtn','hidden')})"))
+        check("23e. 🔔 알림 토글: Notification API 없는 기기 → state 'unsupported' 를 localStorage(osj_notify_v1) 에 저장 + '지원하지 않아요' 안내 토스트 · 테스트 버튼 숨김",
+              r["st"] == "unsupported" and r["saved"] == "unsupported" and "지원하지 않아요" in r["toast"] and r["testHidden"], r)
+
+        # 23f: 알림 허용(granted) → on → 테스트 알림 발송 (제목/본문/태그/딥링크)
+        c23n = new_ctx(scan.meta)
+        c23n.eval("var __notified = []; var Notification = function(t, o){ __notified.push({title:t, opts:o}); }; Notification.permission = 'granted'; Notification.requestPermission = function(){ return Promise.resolve('granted'); }; navigator.serviceWorker = { ready: Promise.resolve({ showNotification: function(t, o){ __notified.push({title:t, opts:o}); return Promise.resolve(); } }) };")
+        c23n.eval("__click('notifyBtn');")
+        flush(c23n)
+        n1 = json.loads(c23n.eval("JSON.stringify({st: OSJ.state.notify, saved: localStorage.getItem('osj_notify_v1'), toast: __txt('toast'), testHidden: __has('notifyTestBtn','hidden'), on: __has('notifyBtn','notify-on')})"))
+        c23n.eval("__click('notifyTestBtn');")
+        flush(c23n)
+        n2 = json.loads(c23n.eval("JSON.stringify({n: __notified.length, last: __notified[__notified.length-1] || null, toast: __txt('toast'), cur: OSJ.state.cases[OSJ.state.curIdx].id, q: __txt('caseQ')})"))
+        n2ok = (n2["n"] == 1 and n2["last"] and n2["last"]["title"] == "⚖️ 새 사건 도착! 1초 판결하러 오세요"
+                and n2["last"]["opts"]["body"] == n2["q"] and n2["last"]["opts"]["tag"] == "osj-new-case-" + n2["cur"]
+                and ("?case=" + n2["cur"]) in n2["last"]["opts"]["data"]["url"] and n2["last"]["opts"]["data"]["caseId"] == n2["cur"])
+        check("23f. Notification.permission=granted → 🔔 클릭 시 'on' 저장·notify-on 표시·테스트 버튼 노출 → 테스트 알림: 제목 '⚖️ 새 사건 도착! 1초 판결하러 오세요' · 본문=사건 제목(q) · tag 'osj-new-case-<id>' · data.url=?case=<id>",
+              n1["st"] == "on" and n1["saved"] == "on" and (not n1["testHidden"]) and n1["on"] and "켰어요" in n1["toast"]
+              and n2ok and "테스트 알림" in n2["toast"], {"n1": n1, "n2": {"n": n2["n"], "last": n2["last"], "toast": n2["toast"]}})
+
+        # 23g: 새 사건 등록(로컬) → 자동 알림 1건
+        c23n.eval("__click('tabBtnSubmit'); __setval('inCat','일상'); __setval('inQ','새 사건 알림 테스트 질문'); __setval('inCtx',''); __setval('inA','A안'); __setval('inB','B안'); __click('btnAddCase');")
+        flush(c23n)
+        n3 = json.loads(c23n.eval("JSON.stringify({n: __notified.length, last: __notified[__notified.length-1] || null, mine: (OSJ.state.cases.filter(function(c){return c.mine;})[0]||{}).id})"))
+        check("23g. 새 사건 등록 감지(로컬 모드): 사연 접수 → applyState 가 새 id 감지 → 알림 ON 이면 showNotification 자동 발송(body='새 사건 알림 테스트 질문' · tag='osj-new-case-'+새 사건 id) · 첫 로드의 시드 24건은 알림 없음(총 2건)",
+              n3["n"] == 2 and n3["last"] and n3["last"]["opts"]["body"] == "새 사건 알림 테스트 질문"
+              and n3["last"]["opts"]["tag"] == "osj-new-case-" + n3["mine"], {"n": n3["n"], "last": n3["last"], "mine": n3["mine"]})
+
+        # 23h: 알림 문구 4개 언어
+        titles = {}
+        for code, nav in (("ko", "ko-KR"), ("en", "en-US"), ("ja", "ja-JP"), ("es", "es-ES")):
+            c23l = new_ctx(scan.meta, nav_lang=nav)
+            titles[code] = json.loads(c23l.eval("JSON.stringify(OSJ.notifyForCase(OSJ.state.cases[0]))"))
+        exp_titles = {"ko": "⚖️ 새 사건 도착! 1초 판결하러 오세요", "en": "⚖️ New case posted! Cast your 1-sec verdict",
+                      "ja": "⚖️ 新しい事件が到着！1秒で判決しよう", "es": "⚖️ ¡Nuevo caso! Da tu veredicto en 1 segundo"}
+        check("23h. 새 사건 알림 문구 4개 언어: KO '⚖️ 새 사건 도착! 1초 판결하러 오세요' · EN '⚖️ New case posted! Cast your 1-sec verdict' · JA '⚖️ 新しい事件が到着！1秒で判決しよう' · ES '⚖️ ¡Nuevo caso! Da tu veredicto en 1 segundo' · 본문=그 언어의 사건 제목 · tag 'osj-new-case-c24'",
+              all(titles[k]["title"] == exp_titles[k] for k in exp_titles)
+              and titles["en"]["body"] == seed_en["c24"] and titles["ja"]["body"] == seed_ja["c24"]
+              and titles["es"]["body"] == seed_es["c24"] and titles["ko"]["body"] == seed_ko["c24"]
+              and all(titles[k]["tag"] == "osj-new-case-c24" for k in exp_titles), {k: titles[k]["title"] for k in titles})
+
+        # 23i: Supabase 스키마 · 설정 안내
+        sch = (ROOT / "supabase" / "schema.sql").read_text(encoding="utf-8")
+        setup = (ROOT / "supabase" / "SETUP_KO.md").read_text(encoding="utf-8")
+        sch_low = sch.lower()
+        sch_need = ["create table if not exists public.osj_cases", "create table if not exists public.osj_votes",
+                    "create table if not exists public.osj_comments", "unique (case_id, user_id)", "enable row level security",
+                    "for select to anon, authenticated using (true)", "for insert to anon, authenticated", "with check",
+                    "osj_guard_comment_rate", "jsonb"]
+        sch_miss = [x for x in sch_need if x.lower() not in sch_low]
+        n_seed_ins = sch.count("insert into public.osj_cases")
+        check("23i. supabase/schema.sql: osj_cases · osj_votes(UNIQUE (case_id,user_id)) · osj_comments + RLS(공개 읽기 + anon insert with check 제약 + 도배 방지 트리거) + i18n jsonb + 시드 24건 insert",
+              not sch_miss and n_seed_ins == 24 and "'c24'" in sch, {"miss": sch_miss, "seed_inserts": n_seed_ins})
+        setup_need = ["SQL Editor", "Project Settings", "anon", "API_MODE", "FCM", "Firebase Cloud Messaging",
+                      "@capacitor/push-notifications", "VAPID", "Web Push", "앱을 완전히 종료", "0원", "Edge Function", "1단계", "2단계", "3단계"]
+        setup_miss = [x for x in setup_need if x not in setup]
+        check("23j. supabase/SETUP_KO.md: 무료 프로젝트 생성 → SQL 실행 → URL/anon key 붙이기 3단계 + 솔직한 알림 한계(앱 열림/백그라운드 즉시 알림 vs 앱 완전 종료 시 OS 푸시는 FCM · Web Push(VAPID) + Edge Function 필요 · 0원)",
+              not setup_miss, {"miss": setup_miss})
+
+        # 23k: data-adapter local 폴백 + 선택 언어 반환
+        cfb = new_ctx(scan.meta, with_app=False)
+        cfb.eval("var __warn=[]; var __info=[]; var console = { warn: function(m){ __warn.push(String(m)); }, info: function(m){ __info.push(String(m)); } }; CONFIG.API_MODE='supabase'; CONFIG.SUPABASE_URL=''; CONFIG.SUPABASE_ANON_KEY=''; var __mode0 = DataAdapter.getMode(); var __mode1=null; var __st=null; DataAdapter.init().then(function(m){ __mode1=m; return DataAdapter.loadState(); }).then(function(s){ __st=s; });")
+        flush(cfb)
+        r = json.loads(cfb.eval("JSON.stringify({mode0: __mode0, mode1: __mode1, source: __st ? __st.source : null, n: __st ? __st.cases.length : -1, warn: __warn, info: __info})"))
+        lang_q = {}
+        for code in ("ko", "en", "ja", "es"):
+            cfb.eval("DataAdapter.setLang(%s); var __ls = null; DataAdapter.loadState().then(function(s){ __ls = s; });" % json.dumps(code))
+            flush(cfb)
+            rr = json.loads(cfb.eval("JSON.stringify({q: __ls.cases.filter(function(c){return c.id==='c24';})[0].q, a: __ls.cases.filter(function(c){return c.id==='c24';})[0].a})"))
+            lang_q[code] = rr["q"]
+        check("23k. data-adapter: API_MODE='supabase' 인데 URL/키 미설정 → 에러 없이 local 폴백(getMode 'local' · console.warn 콘솔 안내 · 24건 local 시드 반환) · DataAdapter.setLang(ko/en/ja/es) 로 24건 글로벌 시드가 선택 언어로 반환",
+              r["mode0"] == "local" and r["mode1"] == "local" and r["source"] == "local" and r["n"] == 24
+              and any("local" in w for w in r["warn"])
+              and lang_q["ko"] == seed_ko["c24"] and lang_q["en"] == seed_en["c24"]
+              and lang_q["ja"] == seed_ja["c24"] and lang_q["es"] == seed_es["c24"],
+              {"mode": r["mode0"], "n": r["n"], "warn": r["warn"][:1], "langs": {k: lang_q[k][:16] for k in lang_q}})
+
+        # 23l: 미리보기 스크린샷 3장 (390×844)
+        shots = ["v2-preview-ko-vote.png", "v2-preview-en-verdict.png", "v2-preview-ja-or-ranks.png"]
+        shot_ok = {}
+        for sh in shots:
+            p = ROOT / sh
+            okk = p.is_file() and p.stat().st_size > 5000
+            if okk:
+                from PIL import Image as _I
+                with _I.open(p) as im:
+                    okk = im.size == (390, 844)
+            shot_ok[sh] = okk
+        check("23l. 전/후 모바일 미리보기 스크린샷 3장 (390×844): v2-preview-ko-vote.png · v2-preview-en-verdict.png · v2-preview-ja-or-ranks.png",
+              all(shot_ok.values()), shot_ok)
+
+        # 23m: v1.3 백업 · docs/app 동기화(data-adapter·manifest 포함) · 외부/유료 API 0
+        bak = ["backup-v1.3/www/index.html", "backup-v1.3/www/js/app.js", "backup-v1.3/www/js/data-adapter.js", "backup-v1.3/validate.py"]
+        bak_miss = [b for b in bak if not (ROOT / b).is_file()]
+        sync2 = ((WWW / "js" / "data-adapter.js").read_bytes() == (ROOT / "docs" / "app" / "js" / "data-adapter.js").read_bytes()
+                 and (WWW / "manifest.webmanifest").read_bytes() == (ROOT / "docs" / "app" / "manifest.webmanifest").read_bytes())
+        ext_hits = [x for x in ["api.openai", "deepl.com", "googleapis.com/translate", "api.anthropic"] if x in all_js]
+        check("23m. v1.3 백업본(backup-v1.3/) 보존 · docs/app 동기화(data-adapter.js · manifest 포함) · 유료/외부 번역 API 0 (사전 내장)",
+              not bak_miss and sync2 and not ext_hits, {"bak_miss": bak_miss, "sync2": sync2, "ext_hits": ext_hits})
+
+        # 23n: 한 줄 변론 등록 버튼 라벨 4개 언어 (KO 등록 · EN Post · JA 投稿 · ES Publicar) — 하드코딩 '등록' 잔존 0
+        btn_lbl = {}
+        for code, nav in (("ko", "ko-KR"), ("en", "en-US"), ("ja", "ja-JP"), ("es", "es-ES")):
+            c23b = new_ctx(scan.meta, nav_lang=nav)
+            c23b.eval("__click('btnA');")
+            flush(c23b)
+            btn_lbl[code] = json.loads(c23b.eval("JSON.stringify({btn: __txt('btnComment'), ph: __ensure('commentInput').placeholder || '', ariaA: __ensure('btnA').getAttribute('aria-label') || ''})"))
+        exp_lbl = {"ko": "등록", "en": "Post", "ja": "投稿", "es": "Publicar"}
+        exp_ph = {"ko": "한 줄 변론 (선택한 편으로)", "en": "One-line argument (your side)", "ja": "ひとこと弁論（選んだ側）", "es": "Réplica de una línea (tu lado)"}
+        check("23n. 한 줄 변론 등록 버튼 라벨 4개 언어: KO '등록' · EN 'Post' · JA '投稿' · ES 'Publicar' (하드코딩 '등록' 잔존 0) · 버튼 placeholder 도 해당 언어 · 선택지 버튼 aria-label 도 해당 언어",
+              all(btn_lbl[c]["btn"] == exp_lbl[c] for c in exp_lbl)
+              and all(btn_lbl[c]["ph"] == exp_ph[c] for c in exp_ph)
+              and btn_lbl["ko"]["ariaA"] == "선택지 A" and btn_lbl["en"]["ariaA"] == "Option A"
+              and btn_lbl["ja"]["ariaA"] == "選択肢A" and btn_lbl["es"]["ariaA"] == "Opción A",
+              {c: {"btn": btn_lbl[c]["btn"], "ph": btn_lbl[c]["ph"][:18], "ariaA": btn_lbl[c]["ariaA"]} for c in btn_lbl})
+    except Exception as e:  # noqa
+        import traceback
+        traceback.print_exc()
+        check("23. v2.0 features (QuickJS/static)", False, repr(e))
 
     # ── 요약 ─────────────────────────────────────────────────────────────
     failed = [r for r in results if not r["ok"]]
@@ -1703,7 +1900,7 @@ DataAdapter.loadState().then(function (s) { __st = s; });
     if json_out:
         payload = {
             "package": "revenue-kit/one-sec-judge-app",
-            "generated_at": "2026-12-28 (KST)",
+            "generated_at": "2027-01-02 (KST) — v2.0",
             "total": len(results),
             "passed": len(results) - len(failed),
             "failed": len(failed),

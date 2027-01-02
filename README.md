@@ -6,6 +6,16 @@
 - 원본 미니앱: `mini-apps/one-sec-judge/` (`index.html`, `app.py`) — **수정하지 않고 읽기 전용 참고**만 했고, 초기 시드 12건은 `app.py`의 `SEED_CASES`와 글자까지 동일합니다.
 - 이 작업에서 **직접 결제 · 외부 배포 · GitHub push · Play Console/App Store Connect 제출은 하지 않았습니다.** (로컬 제작·검증만)
 
+> ## 🆕 v2.0 업그레이드 (2027-01-02) — 다크 법정 UI · 글로벌 4개국어 · Supabase 스키마 · 🔔 새 사건 알림
+> - **다크 법정 UI (`www/index.html`)**: 딥 차콜 `#0D0F14` · 서피스 `#161922` · 경계 `#262B38` · A 버밀리온 `#FF453A` vs B 일렉트릭 틸 `#00C7BE` · 코트 골드 `#F5B700`. 큰 **A/B 스플릿 카드**, 선택 즉시 **결과 게이지 슬라이드** + **`VERDICT!`/`판결 완료!` 도장 쾅(stampSlam 0.35s)**, 합의 일치 시 **골드 펄스**, `Lv.1~9` 계급 배지 정돈, 라이트 모드 토글(`#themeBtn`, `html[data-theme="light"]`). 판결하기 탭 **광고 0개** 유지.
+> - **글로벌 4개국어(KO/EN/JA/ES)**: 헤더 언어 칩 `KO EN JA ES` · `navigator.language` 자동 감지(ko*→KO, ja*→JA, es*→ES, **그 외 모든 국가→EN**) · UI 전 문자열(탭·버튼·계급·3심제·도장·토스트·빈 상태·알림) 251키 × 4개 언어 · 판결문 양식 4개(대한민국 대법원 / SUPREME COURT VERDICT / 最高裁判所 判決書 / SENTENCIA DEL TRIBUNAL) · `<title>`·OG `1-Sec Judge | 1초 판결 — Vote A vs B in 1 Second`.
+> - **글로벌 시드 24건(c01~c24)**: 한국 전용 소재(축의금·명절·시댁·카톡 읽씹) 제거 후 재구성 12건 + 신규 12건, **24건 전부 ko/en/ja/es 내장**(`data-adapter.js` `SEED_CASES`, `supabase/schema.sql` 시드 INSERT).
+> - **Supabase 준비(0원)**: `supabase/schema.sql` — `osj_cases` · `osj_votes`(**UNIQUE (case_id, user_id)**) · `osj_comments` + RLS(공개 읽기 / anon insert `with check` 제약 · 도배 방지 트리거). `supabase/SETUP_KO.md` 3단계 안내. `API_MODE='supabase'` 미설정 시 에러 없이 local 폴백 + 콘솔 안내.
+> - **🔔 새 사건 알림**: 헤더 알림 토글(상태 `on/off/denied/unsupported` → `localStorage.osj_notify_v1`) · `Notification.requestPermission()` · `sw.js` `push` + `notificationclick`(**`?case=<id>` 딥링크**) · 새 사건 감지(local=새 사건 접수 / supabase=10초 폴링) 시 4개 언어 문구로 `registration.showNotification()`(fallback `new Notification`) · 테스트 알림 버튼. **앱 완전 종료 시 OS 푸시는 FCM / Web Push(VAPID)+Edge Function 연결 필요**(SETUP_KO.md 참고).
+> - **검증**: `validate.py` **114 checks, 0 failed** · Playwright(Chromium 390×844) 콘솔 에러 0 · 미리보기 `v2-preview-ko-vote.png` · `v2-preview-en-verdict.png` · `v2-preview-ja-or-ranks.png` (+보너스 `v2-preview-ko-notify-on.png`, `v2-preview-ko-light.png`, `v2-preview-es-auto.png`).
+> - **이전 버전 백업**: `backup-v1.3/` (www · validate.py · validation-report.json · docs). **빌드 소스**: `v2-src/` (`i18n.py` · `seeds.py` · `app_body.js` · `adapter_body.js` · `build.py` → `www/js/*.js` 생성).
+> - **지출 0원 · GitHub push/Play 업로드 없음** (로컬 작업만).
+
 ---
 
 ## 1. 산출물 한눈에

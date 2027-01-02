@@ -1,7 +1,7 @@
 {
-  "name": "1초 판결 — 고민은 올리고, 판결은 1초에",
+  "name": "1초 판결 — 1-Sec Judge: Vote A vs B in 1 Second",
   "short_name": "1초 판결",
-  "description": "A vs B, 1초면 판결난다. 판결 화면에는 광고가 없고, 내 고민 상세 결과는 보상형 광고 1회로 열려요.",
+  "description": "1-Sec Judge (1초 판결) — post a dilemma, get a verdict in 1 second. KO · EN · JA · ES. Zero ads on the voting screen.",
   "lang": "ko",
   "dir": "ltr",
   "id": "./",
@@ -9,9 +9,12 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FAF7F2",
-  "theme_color": "#171614",
-  "categories": ["entertainment", "social"],
+  "background_color": "#0D0F14",
+  "theme_color": "#0D0F14",
+  "categories": [
+    "entertainment",
+    "social"
+  ],
   "icons": [
     {
       "src": "icons/icon-192.png",

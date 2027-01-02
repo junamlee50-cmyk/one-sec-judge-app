@@ -1,69 +1,83 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>1초 판결</title>
-<meta name="description" content="고민은 올리고, 판결은 1초에. A vs B 1초 투표 앱. 판결 화면에는 광고가 없습니다.">
-<!-- v1.3 공유 미리보기 (카카오톡·문자·SNS OG 태그) -->
+<title>1-Sec Judge | 1초 판결 — Vote A vs B in 1 Second</title>
+<meta name="description" content="1-Sec Judge (1초 판결): post your dilemma and get a verdict in 1 second. Vote A vs B with the world — KO · EN · JA · ES. Zero ads on the voting screen.">
+<!-- v2.0 공유 미리보기 (글로벌 이중 표기 OG 태그) -->
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="1초 판결">
-<meta property="og:title" content="⚖️ 1초 판결 | 누가 더 잘못했어? 1초 만에 판결!">
-<meta property="og:description" content="고민 올리고 전 세계 배심원에게 1초 판결 받기 · 1심 → 항소심 → 대법원 3심제">
+<meta property="og:site_name" content="1-Sec Judge · 1초 판결">
+<meta property="og:title" content="1-Sec Judge | 1초 판결 — Vote A vs B in 1 Second">
+<meta property="og:description" content="Post your dilemma and get a 1-second verdict from the world · District → Appeal → Supreme Court · KO · EN · JA · ES">
 <meta property="og:image" content="https://junamlee50-cmyk.github.io/one-sec-judge-app/app/og-image-1024x500.png">
 <meta property="og:url" content="https://junamlee50-cmyk.github.io/one-sec-judge-app/app/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="⚖️ 1초 판결 | 누가 더 잘못했어? 1초 만에 판결!">
-<meta name="twitter:description" content="고민 올리고 전 세계 배심원에게 1초 판결 받기 · 1심 → 항소심 → 대법원 3심제">
+<meta name="twitter:title" content="1-Sec Judge | 1초 판결 — Vote A vs B in 1 Second">
+<meta name="twitter:description" content="Post your dilemma and get a 1-second verdict from the world · District → Appeal → Supreme Court · KO · EN · JA · ES">
 <meta name="twitter:image" content="https://junamlee50-cmyk.github.io/one-sec-judge-app/app/og-image-1024x500.png">
-<meta name="theme-color" content="#FAF7F2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0D0F14">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="1초 판결">
 <meta name="format-detection" content="telephone=no">
 <style>
-  :root {
-    --bg: #FAF7F2;
-    --surface: #FFFFFF;
-    --ink: #171614;
-    --muted: #6C6860;
-    --line: #E7E1D6;
-    --a-col: #FF5533;
-    --a-soft: #FFF0EC;
-    --b-col: #0F8B78;
-    --b-soft: #EAF8F5;
-    --gold: #B97F00;
-    --gold-bright: #E0A100;
-    --gold-soft: #FFF7DF;
-    --gold-line: rgba(201, 138, 0, 0.28);
-    --shadow: 0 10px 28px rgba(23, 22, 20, 0.08);
+  /* ══════════════ v2.0 다크 법정(Dark Courtroom) 디자인 토큰 ══════════════ */
+  :root, html[data-theme="dark"] {
+    --bg: #0D0F14;
+    --surface: #161922;
+    --surface-2: #1C2030;
+    --ink: #F2F4F8;
+    --muted: #8E97AD;
+    --line: #262B38;
+    --a-col: #FF453A;          /* A — 버밀리온 레드 */
+    --b-col: #00C7BE;          /* B — 일렉트릭 틸 */
+    --a-soft: rgba(255, 69, 58, 0.14);
+    --b-soft: rgba(0, 199, 190, 0.14);
+    --a-card: linear-gradient(160deg, rgba(255, 69, 58, 0.26), rgba(255, 69, 58, 0.06));
+    --b-card: linear-gradient(160deg, rgba(0, 199, 190, 0.26), rgba(0, 199, 190, 0.06));
+    --a-line: rgba(255, 69, 58, 0.55);
+    --b-line: rgba(0, 199, 190, 0.55);
+    --gold: #F5B700;           /* 코트 골드 */
+    --gold-bright: #FFCC33;
+    --gold-ink: #17140A;
+    --gold-soft: rgba(245, 183, 0, 0.13);
+    --gold-line: rgba(245, 183, 0, 0.36);
+    --shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
     --radius: 22px;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #141311;
-      --surface: #1F1D1A;
-      --ink: #F5F2EC;
-      --muted: #A9A297;
-      --line: #322F2A;
-      --a-soft: #361E18;
-      --b-soft: #132C28;
-      --gold-soft: #332912;
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-    }
+  html[data-theme="light"] {
+    --bg: #F4F5F9;
+    --surface: #FFFFFF;
+    --surface-2: #EEF0F7;
+    --ink: #12141A;
+    --muted: #5E6577;
+    --line: #DCE0EB;
+    --a-soft: #FFECE9;
+    --b-soft: #DFFAF7;
+    --a-card: linear-gradient(160deg, #FFE5E1, #FFF7F5);
+    --b-card: linear-gradient(160deg, #D6F7F4, #F2FFFD);
+    --a-line: #FFB3AB;
+    --b-line: #7FDCD5;
+    --gold: #9A6800;
+    --gold-bright: #D99E00;
+    --gold-ink: #1B1708;
+    --gold-soft: #FFF5D6;
+    --gold-line: rgba(201, 138, 0, 0.34);
+    --shadow: 0 10px 28px rgba(18, 20, 26, 0.09);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0;
     padding: 0;
-    background: var(--bg);
+    background: radial-gradient(1100px 420px at 50% -140px, rgba(245, 183, 0, 0.10), transparent 62%), var(--bg);
+    background-color: var(--bg);
     color: var(--ink);
-    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+    font-family: "Pretendard", "Noto Sans KR", "Noto Sans CJK KR", "Apple SD Gothic Neo", "Hiragino Sans", "IPAGothic", system-ui, -apple-system, sans-serif;
     min-height: 100dvh;
     overflow-x: hidden;
     -webkit-text-size-adjust: 100%;
@@ -72,188 +86,204 @@
   .wrap {
     max-width: 560px;
     margin: 0 auto;
-    padding: calc(14px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom));
+    padding: calc(14px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom));
   }
-  .topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 12px;
-  }
+
+  /* ── 헤더 ─────────────────────────────────── */
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
   .brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-family: "Black Han Sans", "Do Hyeon", "Pretendard", -apple-system, sans-serif;
-    font-size: 26px;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
-    font-weight: 900;
+    display: flex; align-items: center; gap: 8px; min-width: 0;
+    font-size: 21px; letter-spacing: -0.02em; line-height: 1.1; font-weight: 900; white-space: nowrap;
   }
   .brand-mark { flex-shrink: 0; color: var(--ink); }
+  .top-actions { display: flex; align-items: center; gap: 6px; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    font-size: 17px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  #notifyBtn { filter: grayscale(0.75) brightness(1.35); opacity: 0.95; }
+  #notifyBtn.notify-on { filter: none; opacity: 1; border-color: var(--gold-line); background: var(--gold-soft); box-shadow: 0 0 0 3px rgba(245, 183, 0, 0.18); }
+  #notifyBtn.notify-blocked { filter: grayscale(1) brightness(1.1); opacity: 0.55; }
   .tier-chip {
-    background: var(--gold-soft);
-    color: var(--gold);
-    border: 1px solid var(--gold-line);
-    padding: 7px 12px;
-    border-radius: 999px;
-    font-size: 13px;
-    font-weight: 700;
-    white-space: nowrap;
+    background: var(--gold-soft); color: var(--gold); border: 1px solid var(--gold-line);
+    padding: 6px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 800; white-space: nowrap;
+    max-width: 124px; overflow: hidden; text-overflow: ellipsis;
   }
-  .stats-row {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 7px;
-    margin-bottom: 14px;
+  .subbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .subbar-right { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+  .lang-switch {
+    display: inline-flex; align-items: center; gap: 2px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px;
   }
-  .stat {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 13px;
-    padding: 9px 6px;
-    text-align: center;
+  .lang-chip {
+    border: 0; background: transparent; color: var(--muted);
+    font-size: 12px; font-weight: 900; letter-spacing: 0.02em; padding: 5px 11px; border-radius: 999px; cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease;
   }
-  .stat strong {
-    display: block;
-    font-size: 20px;
-    line-height: 1.1;
-    font-weight: 900;
+  .lang-chip.active { background: var(--ink); color: var(--bg); }
+  .notify-test {
+    border: 1px solid var(--gold-line); background: var(--gold-soft); color: var(--gold);
+    border-radius: 999px; font-size: 11px; font-weight: 800; padding: 6px 10px; cursor: pointer; white-space: nowrap;
   }
-  .stat span { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .notify-test:active { transform: scale(0.96); }
+
+  /* ── 빅매치 배너 ───────────────────────────── */
+  .big-match {
+    position: sticky; top: 4px; z-index: 15;
+    display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 8px;
+    background: linear-gradient(120deg, var(--gold-soft), var(--surface));
+    border: 1px solid var(--gold-line); border-radius: 14px;
+    padding: 9px 12px; margin-bottom: 10px; cursor: pointer;
+    box-shadow: var(--shadow);
+  }
+  .bm-tag { grid-column: 1; grid-row: 1; font-size: 11px; font-weight: 900; color: var(--gold); white-space: nowrap; }
+  .bm-timer { grid-column: 2; grid-row: 1; justify-self: end; font-size: 11px; font-weight: 800; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+  .bm-q { grid-column: 1 / -1; grid-row: 2; font-size: 13px; font-weight: 800; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+
+  /* ── 통계 ───────────────────────────────────── */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 10px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 13px; padding: 9px 4px; text-align: center; }
+  .stat strong { display: block; font-size: 20px; line-height: 1.1; font-weight: 900; letter-spacing: -0.01em; }
+  .stat span { font-size: 10.5px; color: var(--muted); font-weight: 700; }
+
+  /* ── 9계급 판사 진행 스트립 ─────────────────── */
+  .rank-strip {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 9px 12px; margin-bottom: 8px;
+  }
+  .rank-main { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .rank-lv {
+    font-size: 11px; font-weight: 900; letter-spacing: 0.03em; color: var(--gold-ink);
+    background: var(--gold-bright); border-radius: 7px; padding: 2px 6px;
+  }
+  .rank-icon { font-size: 15px; }
+  .rank-name { font-weight: 900; font-size: 14px; }
+  .rank-level { font-size: 11px; color: var(--muted); font-weight: 800; }
+  .rank-dots { display: inline-flex; gap: 3px; margin-left: auto; }
+  .rank-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--line); display: inline-block; }
+  .rank-dot.on { background: var(--gold-bright); }
+  .rank-next { margin-top: 5px; font-size: 11px; color: var(--muted); font-weight: 700; line-height: 1.35; }
+  .daily-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; font-size: 11.5px; font-weight: 800; }
+  .daily-cap { color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
+  .ticket-chip { color: var(--gold); background: var(--gold-soft); border: 1px solid var(--gold-line); border-radius: 999px; padding: 4px 10px; }
 
   /* ── 판결 카드 ─────────────────────────────── */
   .case-card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 20px 18px;
-    box-shadow: var(--shadow);
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 18px 16px 18px; box-shadow: var(--shadow);
   }
-  .case-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 12px;
-    color: var(--muted);
-    font-weight: 700;
-    margin-bottom: 10px;
-  }
-  .cat-pill {
-    padding: 4px 10px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    color: var(--ink);
-    font-size: 12px;
-    font-weight: 700;
-  }
+  .case-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--muted); font-weight: 700; margin-bottom: 10px; }
+  .cat-pill { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font-size: 11.5px; font-weight: 800; }
+  .case-count { margin-left: auto; font-size: 11.5px; font-weight: 800; color: var(--muted); }
   .question {
-    font-size: 25px;
-    line-height: 1.28;
-    margin: 0 0 8px;
-    word-break: keep-all;
-    letter-spacing: -0.01em;
-    font-weight: 900;
-    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    font-size: 23px; line-height: 1.28; margin: 0 0 8px; word-break: keep-all; overflow-wrap: anywhere;
+    letter-spacing: -0.015em; font-weight: 900;
   }
-  .context {
-    margin: 0 0 18px;
-    font-size: 14px;
-    line-height: 1.5;
-    color: var(--muted);
-    word-break: keep-all;
+  /* 일본어·중국어 등 CJK 는 글자 단위 줄바꿈 (keep-all 이면 넘침) */
+  html[lang="ja"] .question, html[lang="ja"] .choice-text, html[lang="ja"] .context, html[lang="ja"] .bm-q,
+  html[lang="ja"] .mine-q, html[lang="ja"] .detail-q, html[lang="ja"] .jc-q, html[lang="ja"] .sheet-case,
+  html[lang="ja"] .appeal-note-box, html[lang="ja"] .mine-opt, html[lang="ja"] .res-text { word-break: normal; line-break: strict; overflow-wrap: anywhere; }
+  .context { margin: 0 0 16px; font-size: 13.5px; line-height: 1.5; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere; }
+  .appeal-note-box {
+    margin: 0 0 14px; background: var(--gold-soft); border: 1px solid var(--gold-line);
+    border-radius: 12px; padding: 9px 11px; font-size: 13px; line-height: 1.45; word-break: keep-all;
   }
-  .choices { display: grid; gap: 10px; }
+  .appeal-note-label { font-weight: 900; color: var(--gold); margin-right: 6px; font-size: 11px; }
+
+  /* ── A vs B 스플릿 카드 ─────────────────────── */
+  .choices { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .choices::after {
+    content: "VS"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--bg); border: 1.5px solid var(--gold); color: var(--gold);
+    font-size: 10px; font-weight: 900; letter-spacing: 0.02em;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 0 4px var(--surface); pointer-events: none; z-index: 2;
+  }
   .choice-btn {
-    width: 100%;
-    min-height: 68px;
-    border-radius: 16px;
-    border: 2px solid var(--line);
-    background: var(--bg);
-    color: var(--ink);
-    padding: 14px 16px;
-    text-align: left;
-    cursor: pointer;
-    position: relative;
-    overflow: hidden;
-    transition: transform 0.12s ease, border-color 0.2s ease;
-    font-size: 16px;
+    position: relative; width: 100%; min-height: 148px; overflow: hidden;
+    border-radius: 20px; border: 2px solid var(--line); background: var(--surface-2); color: var(--ink);
+    padding: 13px 12px 12px; text-align: left; cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    display: flex; flex-direction: column;
   }
-  .choice-btn:active { transform: scale(0.985); }
-  .choice-btn.opt-a.picked { border-color: var(--a-col); background: var(--a-soft); }
-  .choice-btn.opt-b.picked { border-color: var(--b-col); background: var(--b-soft); }
+  .choice-btn.opt-a { background: var(--a-card); border-color: var(--a-line); }
+  .choice-btn.opt-b { background: var(--b-card); border-color: var(--b-line); }
+  .choice-btn:active { transform: scale(0.955); }
+  .choice-btn.picked { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px currentColor; }
+  .choice-btn.opt-a.picked { border-color: var(--a-col); box-shadow: 0 0 0 1px var(--a-col) inset, 0 0 18px rgba(255, 69, 58, 0.25); }
+  .choice-btn.opt-b.picked { border-color: var(--b-col); box-shadow: 0 0 0 1px var(--b-col) inset, 0 0 18px rgba(0, 199, 190, 0.25); }
   .fill {
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 0%;
+    position: absolute; inset: 0 auto 0 0; width: 0%;
     transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-    pointer-events: none;
-    opacity: 0.22;
+    pointer-events: none; opacity: 0.24;
   }
   .opt-a .fill { background: var(--a-col); }
   .opt-b .fill { background: var(--b-col); }
-  .choice-inner {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
+  .choice-inner { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; flex: 1; height: 100%; }
   .badge-letter {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 9px;
-    font-size: 16px;
-    font-weight: 900;
-    color: #fff;
-    flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px; border-radius: 11px; font-size: 19px; font-weight: 900; color: #fff; flex-shrink: 0;
   }
   .opt-a .badge-letter { background: var(--a-col); }
   .opt-b .badge-letter { background: var(--b-col); }
-  .choice-text { flex: 1; font-size: 16px; font-weight: 700; line-height: 1.35; word-break: keep-all; }
+  .choice-text { flex: 1; font-size: 14.5px; font-weight: 800; line-height: 1.36; word-break: keep-all; overflow-wrap: anywhere; color: var(--ink); }
   .pct {
-    font-size: 21px;
-    font-weight: 900;
-    min-width: 56px;
-    text-align: right;
-    opacity: 0;
-    transition: opacity 0.25s ease;
+    align-self: flex-end; font-size: 22px; font-weight: 900; letter-spacing: -0.01em; line-height: 1;
+    opacity: 0; transform: translateY(4px); transition: opacity 0.25s ease, transform 0.25s ease;
   }
-  .revealed .pct { opacity: 1; }
+  .opt-a .pct { color: var(--a-col); }
+  .opt-b .pct { color: var(--b-col); }
+  .revealed .pct { opacity: 1; transform: translateY(0); }
+
+  /* ── 판결 결과 박스 · 도장 쾅 · 게이지 ──────── */
   .verdict-box {
-    margin-top: 16px;
-    padding: 14px;
-    border-radius: 16px;
-    background: var(--gold-soft);
-    border: 1px solid var(--gold-line);
+    position: relative; margin-top: 16px; padding: 14px 14px 14px;
+    border-radius: 18px; background: var(--gold-soft); border: 1px solid var(--gold-line);
     display: none;
   }
   .verdict-box.show { display: block; animation: popIn 0.22s ease; }
-  @keyframes popIn {
-    from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: translateY(0); }
+  .verdict-box.gold-pulse { animation: goldPulse 0.9s ease-out 1; border-color: var(--gold); }
+  @keyframes popIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes goldPulse {
+    0% { box-shadow: 0 0 0 0 rgba(245, 183, 0, 0.6); }
+    70% { box-shadow: 0 0 0 14px rgba(245, 183, 0, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(245, 183, 0, 0); }
   }
-  .verdict-title { font-size: 19px; font-weight: 900; margin-bottom: 4px; letter-spacing: -0.01em; }
-  .verdict-desc { font-size: 13px; line-height: 1.45; color: var(--muted); margin: 0 0 12px; }
+  .verdict-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .verdict-title { font-size: 18px; font-weight: 900; letter-spacing: -0.01em; line-height: 1.3; flex: 1; }
+  .verdict-stamp {
+    flex-shrink: 0; opacity: 0; pointer-events: none;
+    padding: 5px 9px; border: 3px solid var(--gold); border-radius: 9px;
+    color: var(--gold); font-weight: 900; font-size: 13px; letter-spacing: 0.08em; white-space: nowrap;
+    transform: rotate(-8deg) scale(1); text-transform: uppercase;
+    font-family: "Arial Black", "Pretendard", sans-serif;
+  }
+  .verdict-box.show .verdict-stamp.slam { animation: stampSlam 0.35s cubic-bezier(0.2, 1.4, 0.35, 1) both; }
+  @keyframes stampSlam {
+    0% { opacity: 0; transform: rotate(-18deg) scale(2.4); }
+    60% { opacity: 1; transform: rotate(-7deg) scale(0.92); }
+    100% { opacity: 1; transform: rotate(-8deg) scale(1); }
+  }
+  .verdict-desc { font-size: 12.5px; line-height: 1.45; color: var(--muted); margin: 6px 0 12px; }
+  .gauge { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); }
+  .gauge-seg { height: 100%; width: 0%; transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+  .gauge-seg-a { background: linear-gradient(90deg, #FF6B5E, var(--a-col)); }
+  .gauge-seg-b { background: linear-gradient(90deg, var(--b-col), #5FE6DF); }
+  .gauge-legend { display: flex; justify-content: space-between; font-size: 12px; font-weight: 900; margin: 5px 2px 0; }
+  .lg-a { color: var(--a-col); }
+  .lg-b { color: var(--b-col); }
 
+  /* ── 버튼 ──────────────────────────────────── */
   .action-row { display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px; }
   .btn {
-    min-height: 45px;
-    border-radius: 13px;
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--ink);
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-    padding: 10px 12px;
-    line-height: 1.3;
+    min-height: 45px; border-radius: 13px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--ink);
+    font-size: 14px; font-weight: 800; cursor: pointer; padding: 10px 12px; line-height: 1.3;
+    transition: transform 0.12s ease;
   }
   .btn:active { transform: scale(0.98); }
   .btn:disabled { opacity: 0.5; cursor: default; }
@@ -264,182 +294,85 @@
   .btn.back { margin-bottom: 10px; }
   .btn small { font-weight: 700; opacity: 0.75; font-size: 11px; }
   .price {
-    display: inline-block;
-    background: var(--gold-bright);
-    color: #171614;
-    border-radius: 999px;
-    padding: 1px 8px;
-    font-size: 12px;
-    font-weight: 900;
-    margin-left: 4px;
+    display: inline-block; background: var(--gold-bright); color: var(--gold-ink);
+    border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 900; margin-left: 4px;
   }
+  .badge-opt { display: inline-block; font-size: 10px; font-weight: 800; background: var(--gold-bright); color: var(--gold-ink); border-radius: 999px; padding: 1px 6px; margin-left: 4px; vertical-align: 1px; }
 
   .share-box {
-    margin-top: 10px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    font-size: 13px;
-    line-height: 1.5;
-    white-space: pre-line;
-    user-select: text;
-    -webkit-user-select: text;
-    word-break: break-word;
+    margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface);
+    border: 1px solid var(--line); font-size: 13px; line-height: 1.5; white-space: pre-line;
+    user-select: text; -webkit-user-select: text; word-break: break-word;
   }
-  .comments-wrap {
-    margin-top: 14px;
-    border-top: 1px solid var(--line);
-    padding-top: 12px;
-  }
+  .comments-wrap { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
   .comment-form { display: flex; gap: 6px; margin-bottom: 10px; }
-  .comment-form input {
-    flex: 1;
-    min-width: 0;
-    border: 1.5px solid var(--line);
-    border-radius: 11px;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: inherit;
-    font-size: 14px;
-    padding: 10px 12px;
-  }
-  .comment-item {
-    font-size: 13px;
-    padding: 8px 10px;
-    border-radius: 11px;
-    background: var(--bg);
-    border: 1px solid var(--line);
-    margin-bottom: 6px;
-    line-height: 1.4;
-    word-break: break-word;
-  }
+  .comment-form input { flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 11px; background: var(--surface-2); color: var(--ink); font-family: inherit; font-size: 13.5px; padding: 10px 12px; }
+  .comment-item { font-size: 13px; padding: 8px 10px; border-radius: 11px; background: var(--surface-2); border: 1px solid var(--line); margin-bottom: 6px; line-height: 1.4; word-break: break-word; }
   .comment-empty, .comment-more { font-size: 12px; color: var(--muted); padding: 4px 2px; }
-  .side-tag {
-    display: inline-block;
-    font-size: 11px;
-    font-weight: 800;
-    color: #fff;
-    padding: 1px 6px;
-    border-radius: 6px;
-    margin-right: 6px;
-    vertical-align: 1px;
-  }
+  .side-tag { display: inline-block; font-size: 11px; font-weight: 900; color: #fff; padding: 1px 6px; border-radius: 6px; margin-right: 6px; vertical-align: 1px; }
   .side-tag.A { background: var(--a-col); }
   .side-tag.B { background: var(--b-col); }
   .mine-tag { color: var(--muted); font-size: 11px; }
-  .hint-note {
-    margin-top: 12px;
-    font-size: 12px;
-    color: var(--muted);
-    text-align: center;
-    line-height: 1.45;
-  }
+  .hint-note { margin-top: 12px; font-size: 12px; color: var(--muted); text-align: center; line-height: 1.45; }
+  .hot-badge { font-size: 11px; font-weight: 900; color: #fff; background: #E6492D; border-radius: 999px; padding: 3px 9px; white-space: nowrap; animation: hotPulse 1.1s ease-in-out infinite; }
+  @keyframes hotPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.72; } }
+
+  /* ── 비교 바 (내 언어권 vs 글로벌) ─────────── */
+  .compare-box { margin-top: 12px; padding: 11px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+  .compare-head { font-size: 12px; font-weight: 900; margin-bottom: 8px; }
+  .compare-head small { font-size: 10px; color: var(--muted); font-weight: 700; margin-left: 4px; }
+  .cmp-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .cmp-label { width: 56px; font-size: 11px; font-weight: 800; color: var(--muted); }
+  .cmp-bar { flex: 1; height: 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+  .cmp-fill { height: 100%; border-radius: 999px; }
+  .cmp-fill.own { background: var(--gold-bright); }
+  .cmp-fill.global { background: #5B8DEF; }
+  .cmp-pct { width: 40px; text-align: right; font-size: 13px; font-weight: 900; }
+  .cmp-note { font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 4px; line-height: 1.4; }
 
   /* ── 사연 올리기 ───────────────────────────── */
-  .form-card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 18px;
-    box-shadow: var(--shadow);
-  }
-  .form-card h2 { margin: 0 0 6px; font-size: 22px; font-weight: 900; letter-spacing: -0.02em; }
+  .form-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+  .form-card h2 { margin: 0 0 6px; font-size: 21px; font-weight: 900; letter-spacing: -0.02em; }
   .form-lead { font-size: 13px; color: var(--muted); margin: 0 0 14px; line-height: 1.5; }
   .field { margin-bottom: 12px; }
   .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
-  .field input, .field textarea, .field select {
-    width: 100%;
-    border: 1.5px solid var(--line);
-    border-radius: 12px;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: inherit;
-    font-size: 15px;
-    padding: 11px 12px;
-  }
+  .field input, .field textarea, .field select { width: 100%; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--ink); font-family: inherit; font-size: 15px; padding: 11px 12px; }
   .field textarea { resize: vertical; }
   .form-msg { font-size: 13px; margin: 10px 0 0; color: var(--muted); font-weight: 700; min-height: 18px; }
   .form-msg.ok { color: var(--b-col); }
   .form-msg.err { color: var(--a-col); }
 
-  /* ── 내 고민 (Poster) ──────────────────────── */
-  .mine-head {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 18px;
-    margin-bottom: 12px;
-    box-shadow: var(--shadow);
-  }
-  .mine-head h2 { margin: 0 0 6px; font-size: 22px; font-weight: 900; letter-spacing: -0.02em; }
+  /* ── 내 고민 ───────────────────────────────── */
+  .mine-head { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 12px; box-shadow: var(--shadow); }
+  .mine-head h2 { margin: 0 0 6px; font-size: 21px; font-weight: 900; letter-spacing: -0.02em; }
   .mine-head p { margin: 0 0 12px; font-size: 13px; color: var(--muted); line-height: 1.5; }
-  .mine-card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    padding: 16px 14px 14px;
-    margin-bottom: 10px;
-  }
+  .mine-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px 14px 14px; margin-bottom: 10px; }
   .mine-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
   .mine-date { margin-left: auto; font-size: 11px; color: var(--muted); font-weight: 700; }
-  .pin-badge {
-    font-size: 11px;
-    font-weight: 800;
-    color: var(--gold);
-    background: var(--gold-soft);
-    border: 1px solid var(--gold-line);
-    padding: 2px 8px;
-    border-radius: 999px;
-  }
-  .mine-q { font-size: 17px; font-weight: 800; line-height: 1.35; margin-bottom: 8px; word-break: keep-all; }
+  .pin-badge { font-size: 11px; font-weight: 800; color: var(--gold); background: var(--gold-soft); border: 1px solid var(--gold-line); padding: 2px 8px; border-radius: 999px; }
+  .mine-q { font-size: 17px; font-weight: 800; line-height: 1.35; margin-bottom: 8px; word-break: keep-all; overflow-wrap: anywhere; }
   .mine-opt { font-size: 13px; color: var(--muted); line-height: 1.45; margin-bottom: 4px; }
   .mine-card .btn.block { margin-top: 10px; min-height: 48px; }
-  .empty-card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    padding: 26px 18px;
-    text-align: center;
-    color: var(--muted);
-    font-size: 13px;
-    line-height: 1.55;
-  }
+  .empty-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 26px 18px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.55; }
   .empty-emoji { font-size: 36px; margin-bottom: 6px; }
   .empty-title { font-size: 17px; font-weight: 900; color: var(--ink); margin-bottom: 6px; }
   .empty-card .btn.block { margin-top: 14px; }
 
   /* ── 상세 결과 ─────────────────────────────── */
-  .detail-card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 18px 16px;
-    box-shadow: var(--shadow);
-  }
-  .detail-q { font-size: 21px; font-weight: 900; line-height: 1.3; margin: 0 0 6px; word-break: keep-all; letter-spacing: -0.01em; }
+  .detail-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 16px; box-shadow: var(--shadow); }
+  .detail-q { font-size: 20px; font-weight: 900; line-height: 1.3; margin: 0 0 6px; word-break: keep-all; overflow-wrap: anywhere; letter-spacing: -0.01em; }
   .detail-ctx { font-size: 13px; color: var(--muted); margin: 0 0 14px; line-height: 1.5; }
-  .src-badge {
-    font-size: 11px;
-    font-weight: 800;
-    padding: 3px 8px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-  }
-  .src-badge.live { color: var(--b-col); background: var(--b-soft); border-color: rgba(15, 139, 120, 0.3); }
-  .src-badge.local { color: var(--muted); background: var(--bg); }
-  .result-block {
-    border-top: 1px solid var(--line);
-    padding-top: 14px;
-    margin-top: 14px;
-  }
+  .src-badge { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); }
+  .src-badge.live { color: var(--b-col); background: var(--b-soft); border-color: rgba(0, 199, 190, 0.35); }
+  .src-badge.local { color: var(--muted); background: var(--surface-2); }
+  .result-block { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; }
   .result-head { font-size: 15px; font-weight: 900; margin-bottom: 10px; }
   .result-head small { font-size: 11px; color: var(--muted); font-weight: 700; margin-left: 4px; }
   .res-row { margin-bottom: 10px; }
   .res-top { display: flex; align-items: center; gap: 8px; }
   .res-text { flex: 1; font-size: 13px; font-weight: 700; line-height: 1.35; word-break: keep-all; }
   .res-pct { font-size: 18px; font-weight: 900; }
-  .res-bar { height: 9px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; margin-top: 5px; }
+  .res-bar { height: 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; margin-top: 5px; }
   .res-fill { height: 100%; border-radius: 999px; }
   .res-row.a .res-fill { background: var(--a-col); }
   .res-row.b .res-fill { background: var(--b-col); }
@@ -450,272 +383,87 @@
   .cat-table th, .cat-table td { border-bottom: 1px solid var(--line); padding: 7px 4px; text-align: left; vertical-align: middle; }
   .cat-table th { color: var(--muted); font-size: 11px; font-weight: 700; }
   .cat-table tr.row-mine td { background: var(--gold-soft); font-weight: 800; }
-  .my-dot {
-    display: inline-block;
-    font-size: 10px;
-    background: var(--gold-bright);
-    color: #171614;
-    border-radius: 5px;
-    padding: 0 4px;
-    margin-left: 3px;
-    font-weight: 800;
-  }
+  .my-dot { display: inline-block; font-size: 10px; background: var(--gold-bright); color: var(--gold-ink); border-radius: 5px; padding: 0 4px; margin-left: 3px; font-weight: 800; }
   .detail-foot { margin-top: 14px; font-size: 11px; color: var(--muted); text-align: center; }
 
   /* ── 하단 내비 ─────────────────────────────── */
-  .nav {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: var(--surface);
-    border-top: 1px solid var(--line);
-    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
-    display: flex;
-    justify-content: center;
-    z-index: 20;
-  }
-  .nav-inner {
-    width: 100%;
-    max-width: 560px;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
-  .nav-btn {
-    min-height: 46px;
-    border-radius: 12px;
-    border: 0;
-    background: transparent;
-    color: var(--muted);
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    padding: 0 4px;
-  }
+  .nav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); display: flex; justify-content: center; z-index: 20; }
+  .nav-inner { width: 100%; max-width: 560px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .nav-btn { min-height: 46px; border-radius: 12px; border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 800; cursor: pointer; padding: 0 4px; }
   .nav-btn.active { background: var(--ink); color: var(--bg); }
   .hidden { display: none !important; }
 
   /* ── 오버레이 · 시트 ───────────────────────── */
   .overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(10, 9, 8, 0.58);
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    z-index: 50;
-    padding: 16px;
+    position: fixed; inset: 0; background: rgba(4, 5, 8, 0.72);
+    display: flex; align-items: flex-end; justify-content: center; z-index: 50; padding: 16px;
     padding-bottom: calc(16px + env(safe-area-inset-bottom));
   }
   .overlay.center { align-items: center; padding-bottom: 16px; }
   .sheet {
-    width: 100%;
-    max-width: 520px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 24px;
-    padding: 20px 18px;
-    box-shadow: var(--shadow);
-    animation: sheetUp 0.22s ease;
+    width: 100%; max-width: 520px; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 24px; padding: 20px 18px; box-shadow: var(--shadow); animation: sheetUp 0.22s ease;
+    max-height: 92dvh; overflow-y: auto;
   }
-  @keyframes sheetUp {
-    from { opacity: 0; transform: translateY(14px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .sheet-badge {
-    display: inline-block;
-    font-size: 12px;
-    font-weight: 800;
-    color: var(--ink);
-    background: var(--bg);
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    padding: 4px 10px;
-    margin-bottom: 10px;
-  }
+  @keyframes sheetUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+  .sheet-badge { display: inline-block; font-size: 12px; font-weight: 800; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; margin-bottom: 10px; }
   .sheet-badge.gold { color: var(--gold); background: var(--gold-soft); border-color: var(--gold-line); }
   .sheet-title { margin: 0 0 8px; font-size: 19px; font-weight: 900; line-height: 1.3; letter-spacing: -0.01em; }
   .sheet-desc { margin: 0 0 6px; font-size: 13px; color: var(--muted); line-height: 1.5; }
-  .sheet-case {
-    font-size: 13px;
-    font-weight: 800;
-    background: var(--bg);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 9px 11px;
-    margin: 10px 0 12px;
-    line-height: 1.4;
-    word-break: keep-all;
-  }
+  .sheet-case { font-size: 13px; font-weight: 800; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; margin: 10px 0 12px; line-height: 1.4; word-break: keep-all; }
   .sheet-sub { font-size: 11px; color: var(--muted); text-align: center; margin: 6px 0 12px; }
   .sheet-note { font-size: 12px; color: var(--muted); line-height: 1.5; margin: 4px 0 14px; }
   .sheet .btn.block { margin-bottom: 8px; min-height: 50px; }
-  .badge-opt {
-    display: inline-block;
-    font-size: 10px;
-    font-weight: 800;
-    background: var(--gold-bright);
-    color: #171614;
-    border-radius: 999px;
-    padding: 1px 6px;
-    margin-left: 4px;
-    vertical-align: 1px;
-  }
+  .sheet-stage { font-size: 12px; font-weight: 800; color: var(--gold); background: var(--gold-soft); border: 1px solid var(--gold-line); border-radius: 10px; padding: 6px 10px; margin: 0 0 10px; line-height: 1.4; }
 
   /* ── 테스트 보상형 광고 모달 ────────────────── */
-  .ad-box {
-    width: 100%;
-    max-width: 420px;
-    background: #12110F;
-    color: #F5F2EC;
-    border: 1px solid #2E2A25;
-    border-radius: 22px;
-    padding: 14px;
-    animation: sheetUp 0.22s ease;
-  }
+  .ad-box { width: 100%; max-width: 420px; background: #101218; color: #F2F4F8; border: 1px solid #2A3040; border-radius: 22px; padding: 14px; animation: sheetUp 0.22s ease; }
   .ad-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-  .ad-tag {
-    font-size: 11px;
-    font-weight: 900;
-    background: #F5C542;
-    color: #171614;
-    border-radius: 6px;
-    padding: 2px 7px;
-    letter-spacing: 0.04em;
-  }
-  .ad-sim { font-size: 11px; color: #A9A297; font-weight: 700; }
-  .ad-visual {
-    border-radius: 16px;
-    min-height: 190px;
-    background: linear-gradient(135deg, rgba(255, 85, 51, 0.34), rgba(15, 139, 120, 0.34));
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 16px;
-  }
+  .ad-tag { font-size: 11px; font-weight: 900; background: var(--gold-bright); color: var(--gold-ink); border-radius: 6px; padding: 2px 7px; letter-spacing: 0.04em; }
+  .ad-sim { font-size: 11px; color: #9AA3B8; font-weight: 700; }
+  .ad-visual { border-radius: 16px; min-height: 190px; background: linear-gradient(135deg, rgba(255, 69, 58, 0.34), rgba(0, 199, 190, 0.34)); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px; }
   .ad-scales { font-size: 56px; line-height: 1; margin-bottom: 8px; }
   .ad-copy { font-size: 22px; font-weight: 900; line-height: 1.25; }
-  .ad-copy small { font-size: 12px; font-weight: 700; color: #D9D2C6; }
-  .ad-bar { height: 8px; border-radius: 999px; background: #2E2A25; overflow: hidden; margin: 12px 0 8px; }
-  .ad-bar-fill { height: 100%; width: 0%; background: #E0A100; border-radius: 999px; transition: width 0.1s linear; }
-  .ad-count { font-size: 12px; color: #D9D2C6; font-weight: 700; text-align: center; margin-bottom: 10px; }
-  .ad-box .btn.primary { background: #F5F2EC; color: #171614; border-color: #F5F2EC; }
-  .ad-box .btn.primary.ready { background: #E0A100; border-color: #E0A100; }
+  .ad-copy small { font-size: 12px; font-weight: 700; color: #D5DAE6; }
+  .ad-bar { height: 8px; border-radius: 999px; background: #2A3040; overflow: hidden; margin: 12px 0 8px; }
+  .ad-bar-fill { height: 100%; width: 0%; background: var(--gold-bright); border-radius: 999px; transition: width 0.1s linear; }
+  .ad-count { font-size: 12px; color: #D5DAE6; font-weight: 700; text-align: center; margin-bottom: 10px; }
+  .ad-box .btn.primary { background: #F2F4F8; color: #101218; border-color: #F2F4F8; }
+  .ad-box .btn.primary.ready { background: var(--gold-bright); border-color: var(--gold-bright); color: var(--gold-ink); }
   .ad-box .btn.primary:disabled { opacity: 0.45; }
 
   /* ── 토스트 ────────────────────────────────── */
   .toast {
-    position: fixed;
-    left: 50%;
-    bottom: calc(86px + env(safe-area-inset-bottom));
-    transform: translateX(-50%) translateY(16px);
-    background: var(--ink);
-    color: var(--bg);
-    padding: 10px 16px;
-    border-radius: 999px;
-    font-size: 13px;
-    font-weight: 700;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.22s ease, transform 0.22s ease;
-    z-index: 90;
-    max-width: 88vw;
-    text-align: center;
+    position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px); background: var(--ink); color: var(--bg);
+    padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 800; opacity: 0;
+    pointer-events: none; transition: opacity 0.22s ease, transform 0.22s ease; z-index: 90; max-width: 88vw; text-align: center;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  /* ── v1.1: 언어 스위치 · 빅매치 · 계급 스트립 ───────────────── */
-  .top-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-  .lang-switch {
-    display: inline-flex; align-items: center; gap: 3px;
-    background: var(--surface); border: 1px solid var(--line);
-    border-radius: 999px; padding: 2px 4px;
-  }
-  .lang-globe { font-size: 12px; margin: 0 2px 0 4px; }
-  .lang-btn {
-    border: 0; background: transparent; color: var(--muted);
-    font-size: 11px; font-weight: 800; padding: 4px 7px; border-radius: 999px; cursor: pointer;
-  }
-  .lang-btn.active { background: var(--ink); color: var(--bg); }
-  .big-match {
-    position: sticky; top: 4px; z-index: 15;
-    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-    background: linear-gradient(120deg, var(--gold-soft), var(--surface));
-    border: 1px solid var(--gold-line); border-radius: 14px;
-    padding: 9px 12px; margin-bottom: 10px; cursor: pointer;
-    box-shadow: var(--shadow);
-  }
-  .bm-tag { font-size: 11px; font-weight: 900; color: var(--gold); white-space: nowrap; }
-  .bm-q { flex: 1; min-width: 140px; font-size: 12px; font-weight: 800; line-height: 1.35; word-break: keep-all; }
-  .bm-timer { font-size: 11px; font-weight: 800; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
-  .rank-strip {
-    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-    background: var(--surface); border: 1px solid var(--line); border-radius: 13px;
-    padding: 8px 12px; margin-bottom: 8px; font-size: 12px;
-  }
-  .rank-icon { font-size: 15px; }
-  .rank-name { font-weight: 900; font-size: 14px; }
-  .rank-level { font-size: 11px; color: var(--muted); font-weight: 800; }
-  .rank-next { margin-left: auto; font-size: 11px; color: var(--muted); font-weight: 700; }
-  .daily-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    margin-bottom: 12px; font-size: 12px; font-weight: 800;
-  }
-  .daily-cap { color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
-  .ticket-chip { color: var(--gold); background: var(--gold-soft); border: 1px solid var(--gold-line); border-radius: 999px; padding: 4px 10px; }
-  .hot-badge {
-    font-size: 11px; font-weight: 900; color: #fff; background: #E6492D;
-    border-radius: 999px; padding: 3px 9px; white-space: nowrap;
-    animation: hotPulse 1.1s ease-in-out infinite;
-  }
-  @keyframes hotPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.72; } }
-  .compare-box {
-    margin-top: 12px; padding: 11px 12px; border-radius: 14px;
-    background: var(--bg); border: 1px solid var(--line);
-  }
-  .compare-head { font-size: 12px; font-weight: 900; margin-bottom: 8px; }
-  .compare-head small { font-size: 10px; color: var(--muted); font-weight: 700; margin-left: 4px; }
-  .cmp-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
-  .cmp-label { width: 52px; font-size: 11px; font-weight: 800; color: var(--muted); }
-  .cmp-bar { flex: 1; height: 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
-  .cmp-fill { height: 100%; border-radius: 999px; }
-  .cmp-fill.own { background: var(--gold-bright); }
-  .cmp-fill.global { background: #5B8DEF; }
-  .cmp-pct { width: 40px; text-align: right; font-size: 13px; font-weight: 900; }
-  .cmp-note { font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 4px; line-height: 1.4; }
-
-  /* ── 판결문 카드 ─────────────────────────────── */
-  .judgment-card {
-    background: var(--gold-soft); border: 1.5px solid var(--gold-line);
-    border-radius: 18px; padding: 16px 14px; margin-bottom: 10px; text-align: center;
-  }
+  /* ── 판결문 카드 (종이 문서 느낌 · 테마 무관) ── */
+  .judgment-card { background: #FBF7EC; color: #1B1A17; border: 1.5px solid #C98A00; border-radius: 18px; padding: 16px 14px; margin-bottom: 10px; text-align: center; }
   .jc-seal { font-size: 30px; line-height: 1; margin-bottom: 4px; }
-  .jc-no { font-size: 11px; font-weight: 800; color: var(--gold); letter-spacing: 0.04em; }
+  .jc-no { font-size: 11px; font-weight: 800; color: #9A6A00; letter-spacing: 0.04em; }
   .jc-q { font-size: 17px; font-weight: 900; line-height: 1.35; margin: 8px 0; word-break: keep-all; }
-  .jc-opt { font-size: 12px; color: var(--muted); line-height: 1.6; margin-bottom: 8px; word-break: keep-all; }
-  .jc-order {
-    background: var(--surface); border: 1px solid var(--gold-line); border-radius: 12px;
-    padding: 10px 8px; font-size: 20px; font-weight: 900; margin-bottom: 8px;
-  }
-  .jc-order small { display: block; font-size: 10px; color: var(--gold); font-weight: 800; margin-bottom: 3px; }
-  .jc-meta { font-size: 12px; font-weight: 800; color: var(--ink); margin-bottom: 4px; }
-  .jc-comment { font-size: 12px; color: var(--muted); font-weight: 700; }
-  .judgment-text {
-    width: 100%; border: 1.5px solid var(--line); border-radius: 12px;
-    background: var(--bg); color: var(--ink); font-family: inherit; font-size: 12px;
-    padding: 9px 10px; margin-bottom: 8px; resize: none;
-  }
+  .jc-opt { font-size: 12px; color: #615C52; line-height: 1.6; margin-bottom: 8px; word-break: keep-all; }
+  .jc-order { background: #FFFFFF; border: 1px solid #E2C680; border-radius: 12px; padding: 10px 8px; font-size: 19px; font-weight: 900; margin-bottom: 8px; }
+  .jc-order small { display: block; font-size: 10px; color: #9A6A00; font-weight: 800; margin-bottom: 3px; }
+  .jc-meta { font-size: 12px; font-weight: 800; color: #1B1A17; margin-bottom: 4px; }
+  .jc-comment { font-size: 12px; color: #615C52; font-weight: 700; }
+  .jc-court { font-size: 13px; font-weight: 900; color: #9A6A00; letter-spacing: 0.02em; margin-bottom: 4px; }
+  .jc-courtline { font-size: 11px; font-weight: 800; color: #615C52; margin-bottom: 4px; }
+  .jc-opinion { font-size: 12px; color: #615C52; font-weight: 700; line-height: 1.45; margin: 4px 0 6px; }
+  .jc-opinion small { display: block; font-size: 10px; color: #9A6A00; font-weight: 800; }
+  .jc-appeal { font-size: 11px; color: #1B1A17; font-weight: 700; margin-bottom: 4px; }
+  .jc-stamp { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 58px; height: 58px; margin: 8px auto 0; border: 2px solid #C0392B; color: #C0392B; border-radius: 50%; font-size: 8px; font-weight: 900; line-height: 1.1; transform: rotate(-8deg); }
+  .jc-stamp span { max-width: 48px; overflow: hidden; white-space: nowrap; }
+  .jc-stamp b { font-size: 11px; }
+  .judgment-text { width: 100%; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--ink); font-family: inherit; font-size: 12px; padding: 9px 10px; margin-bottom: 8px; resize: none; }
   a.btn { text-decoration: none; text-align: center; display: block; width: 100%; box-sizing: border-box; }
 
-  /* ── 판사 성향 카드 ──────────────────────────── */
-  .persona-card {
-    display: flex; align-items: center; gap: 10px;
-    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
-    padding: 12px 14px; margin-bottom: 10px;
-  }
+  /* ── 판사 성향 카드 ─────────────────────────── */
+  .persona-card { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; }
   .persona-emoji { font-size: 28px; line-height: 1; }
   .persona-info { flex: 1; min-width: 0; }
   .persona-title { font-size: 14px; font-weight: 900; }
@@ -731,70 +479,36 @@
   .persona-locked { text-align: center; font-size: 17px; font-weight: 900; padding: 16px 0 8px; }
   .persona-locked-sub { font-size: 12px; color: var(--muted); font-weight: 700; line-height: 1.5; margin-top: 8px; }
 
-  /* ── 결과 공개 컷 배지 ───────────────────────── */
+  /* ── 결과 공개 컷 배지 ─────────────────────── */
   .reveal-line { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; }
-  .reveal-badge { font-size: 11px; font-weight: 900; border-radius: 999px; padding: 3px 9px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .reveal-badge { font-size: 11px; font-weight: 900; border-radius: 999px; padding: 3px 9px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
   .reveal-badge.pending { color: var(--muted); }
-  .reveal-badge.first { color: var(--b-col); background: var(--b-soft); border-color: rgba(15, 139, 120, 0.3); }
+  .reveal-badge.first { color: var(--b-col); background: var(--b-soft); border-color: rgba(0, 199, 190, 0.35); }
   .reveal-badge.final { color: var(--gold); background: var(--gold-soft); border-color: var(--gold-line); }
   .reveal-count { margin-left: auto; font-size: 11px; color: var(--muted); font-weight: 700; }
-  .reveal-bar { height: 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; margin-bottom: 8px; }
+  .reveal-bar { height: 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; margin-bottom: 8px; }
   .reveal-fill { height: 100%; border-radius: 999px; background: var(--gold-bright); }
-  .sheet-stage { font-size: 12px; font-weight: 800; color: var(--gold); background: var(--gold-soft); border: 1px solid var(--gold-line); border-radius: 10px; padding: 6px 10px; margin: 0 0 10px; line-height: 1.4; }
 
-  /* ── v1.2: 3심제(심급 배지·항소/상고) · 15개 언어 드롭다운 · 나라별 판결문 ── */
-  .lang-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-  .lang-select {
-    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
-    border-radius: 999px; font-size: 11px; font-weight: 800; padding: 5px 6px; max-width: 138px;
-  }
-  .court-badge {
-    display: inline-block; font-size: 11px; font-weight: 900; padding: 3px 8px;
-    border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
-    white-space: nowrap;
-  }
+  /* ── 3심제 (심급 배지 · 항소/상고) ─────────── */
+  .court-badge { display: inline-block; font-size: 11px; font-weight: 900; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); white-space: nowrap; }
   .court-badge.court-1 { color: var(--muted); }
   .court-badge.court-2 { color: var(--gold); background: var(--gold-soft); border-color: var(--gold-line); }
-  .court-badge.court-3 { color: #171614; background: var(--gold-bright); border-color: var(--gold-bright); }
-  .court-status {
-    display: inline-block; font-size: 11px; font-weight: 900; padding: 3px 8px;
-    border-radius: 999px; margin-left: 4px; white-space: nowrap;
-  }
+  .court-badge.court-3 { color: var(--gold-ink); background: var(--gold-bright); border-color: var(--gold-bright); }
+  .court-status { display: inline-block; font-size: 11px; font-weight: 900; padding: 3px 8px; border-radius: 999px; margin-left: 4px; white-space: nowrap; }
   .court-status.progress { color: var(--gold); background: var(--gold-soft); border: 1px solid var(--gold-line); }
   .court-status.reversed { color: #fff; background: #E6492D; }
-  .court-status.affirmed { color: var(--b-col); background: var(--b-soft); border: 1px solid rgba(15, 139, 120, 0.3); }
-  .appeal-note-box {
-    margin: 0 0 14px; background: var(--gold-soft); border: 1px solid var(--gold-line);
-    border-radius: 12px; padding: 9px 11px; font-size: 13px; line-height: 1.45; word-break: keep-all;
-  }
-  .appeal-note-label { font-weight: 900; color: var(--gold); margin-right: 6px; font-size: 11px; }
+  .court-status.affirmed { color: var(--b-col); background: var(--b-soft); border: 1px solid rgba(0, 199, 190, 0.35); }
   .mine-court { margin: 0 0 8px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
   .appeal-box { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 14px; }
   .appeal-head { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
-  .appeal-note-line {
-    font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 11px;
-    padding: 8px 10px; margin-bottom: 8px; line-height: 1.45; word-break: keep-all;
-  }
+  .appeal-note-line { font-size: 13px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 11px; padding: 8px 10px; margin-bottom: 8px; line-height: 1.45; word-break: keep-all; }
   .appeal-note-line b { font-size: 11px; color: var(--gold); margin-right: 6px; }
   .appeal-final { font-size: 15px; font-weight: 900; color: var(--gold); margin-bottom: 8px; }
-  .appeal-input {
-    width: 100%; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg);
-    color: var(--ink); font-family: inherit; font-size: 15px; padding: 11px 12px; margin-bottom: 4px;
+  .appeal-input { width: 100%; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--ink); font-family: inherit; font-size: 15px; padding: 11px 12px; margin-bottom: 4px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
   }
-  .jc-court { font-size: 13px; font-weight: 900; color: var(--gold); letter-spacing: 0.02em; margin-bottom: 4px; }
-  .jc-courtline { font-size: 11px; font-weight: 800; color: var(--muted); margin-bottom: 4px; }
-  .jc-opinion { font-size: 12px; color: var(--muted); font-weight: 700; line-height: 1.45; margin: 4px 0 6px; }
-  .jc-opinion small { display: block; font-size: 10px; color: var(--gold); font-weight: 800; }
-  .jc-appeal { font-size: 11px; color: var(--ink); font-weight: 700; margin-bottom: 4px; }
-  .jc-stamp {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    width: 58px; height: 58px; margin: 8px auto 0; border: 2px solid #C0392B; color: #C0392B;
-    border-radius: 50%; font-size: 8px; font-weight: 900; line-height: 1.1; transform: rotate(-8deg);
-  }
-  .jc-stamp span { max-width: 48px; overflow: hidden; white-space: nowrap; }
-  .jc-stamp b { font-size: 11px; }
-  html[dir="rtl"] .choice-inner { flex-direction: row-reverse; }
-  html[dir="rtl"] .cmp-label { text-align: right; }
 </style>
 </head>
 <body>
@@ -802,50 +516,39 @@
   <header class="topbar">
     <div class="brand">
       <svg class="brand-mark" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
-        <circle cx="32" cy="9" r="5" fill="#E0A100"/>
+        <circle cx="32" cy="9" r="5" fill="#F5B700"/>
         <rect x="29.3" y="11" width="5.4" height="40" rx="2.7" fill="currentColor"/>
         <rect x="10" y="16" width="44" height="5.4" rx="2.7" fill="currentColor"/>
         <rect x="20" y="50" width="24" height="6" rx="3" fill="currentColor"/>
         <path d="M14 21 L8 34 M14 21 L20 34" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-        <path d="M6 34 H22 A8 8 0 0 1 6 34 Z" fill="#FF5533"/>
+        <path d="M6 34 H22 A8 8 0 0 1 6 34 Z" fill="#FF453A"/>
         <path d="M50 21 L44 34 M50 21 L56 34" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-        <path d="M42 34 H58 A8 8 0 0 1 42 34 Z" fill="#0F8B78"/>
+        <path d="M42 34 H58 A8 8 0 0 1 42 34 Z" fill="#00C7BE"/>
       </svg>
       <span id="brandTitle" data-i18n="appTitle">1초 판결</span>
     </div>
-    <div class="top-right">
-      <div class="lang-row">
-        <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
-          <span class="lang-globe" aria-hidden="true">🌍</span>
-          <button class="lang-btn active" id="langBtnKo" type="button" data-lang="ko">한국어</button>
-          <button class="lang-btn" id="langBtnEn" type="button" data-lang="en">English</button>
-          <button class="lang-btn" id="langBtnJa" type="button" data-lang="ja">日本語</button>
-        </div>
-        <select class="lang-select" id="langSelect" aria-label="Language (15)">
-          <option value="ko">🇰🇷 한국어</option>
-          <option value="en">🇺🇸 English</option>
-          <option value="ja">🇯🇵 日本語</option>
-          <option value="zh-CN">🇨🇳 简体中文</option>
-          <option value="zh-TW">🇹🇼 繁體中文</option>
-          <option value="es">🇪🇸 Español</option>
-          <option value="pt">🇧🇷 Português</option>
-          <option value="fr">🇫🇷 Français</option>
-          <option value="de">🇩🇪 Deutsch</option>
-          <option value="id">🇮🇩 Bahasa Indonesia</option>
-          <option value="vi">🇻🇳 Tiếng Việt</option>
-          <option value="th">🇹🇭 ไทย</option>
-          <option value="hi">🇮🇳 हिन्दी</option>
-          <option value="ar">🇸🇦 العربية</option>
-          <option value="ru">🇷🇺 Русский</option>
-        </select>
-      </div>
-      <div class="tier-chip" id="tierChip">시민 배심원</div>
+    <div class="top-actions">
+      <button class="icon-btn" id="notifyBtn" type="button" aria-pressed="false" aria-label="새 사건 알림">🔔</button>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="라이트/다크 전환">☀️</button>
     </div>
   </header>
 
+  <div class="subbar">
+    <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+      <button class="lang-chip active" id="langBtnKo" type="button" data-lang="ko">KO</button>
+      <button class="lang-chip" id="langBtnEn" type="button" data-lang="en">EN</button>
+      <button class="lang-chip" id="langBtnJa" type="button" data-lang="ja">JA</button>
+      <button class="lang-chip" id="langBtnEs" type="button" data-lang="es">ES</button>
+    </div>
+    <div class="subbar-right">
+      <button class="notify-test hidden" id="notifyTestBtn" type="button"><span id="notifyTestLbl" data-i18n="notifyTestShort">테스트 알림</span></button>
+      <div class="tier-chip" id="tierChip">시민 배심원</div>
+    </div>
+  </div>
+
   <!-- ⑤ 오늘의 대법원 빅매치 (매일 밤 21:00 KST) -->
   <div class="big-match" id="bigMatchBanner" role="button" tabindex="0">
-    <span class="bm-tag" id="bigMatchTag">🔥 오늘의 대법원 빅매치</span>
+    <span class="bm-tag" id="bigMatchTag" data-i18n="bigMatchTag">🔥 오늘의 대법원 빅매치</span>
     <span class="bm-q" id="bigMatchQ"></span>
     <span class="bm-timer" id="bigMatchTimer"></span>
   </div>
@@ -859,10 +562,14 @@
 
   <!-- 9단계 법원 계급 진행 스트립 -->
   <div class="rank-strip">
-    <span class="rank-icon" id="rankIcon">⚖️</span>
-    <span class="rank-name" id="rankName">시민 배심원</span>
-    <span class="rank-level" id="rankLevel">1 / 9</span>
-    <span class="rank-next" id="rankNext"></span>
+    <div class="rank-main">
+      <span class="rank-lv" id="rankLv">Lv.1</span>
+      <span class="rank-icon" id="rankIcon">⚖️</span>
+      <span class="rank-name" id="rankName" data-i18n="rank1">시민 배심원</span>
+      <span class="rank-level" id="rankLevel">1 / 9</span>
+      <span class="rank-dots" id="rankDots"></span>
+    </div>
+    <div class="rank-next" id="rankNext"></div>
   </div>
   <div class="daily-row">
     <span class="daily-cap" id="dailyCap">오늘 인정 판결 0/50</span>
@@ -876,17 +583,17 @@
         <span class="cat-pill" id="caseCat">직장</span>
         <span class="court-badge court-1" id="courtBadge">1심 지방법원</span>
         <span class="hot-badge hidden" id="closeBadge">🔥 초접전! 박빙</span>
-        <span id="caseCount">1 / 12</span>
+        <span class="case-count" id="caseCount">1 / 24</span>
       </div>
       <h1 class="question" id="caseQ"></h1>
       <p class="context" id="caseCtx"></p>
-      <!-- v1.2: 2·3심 사건 추가 변론 박스 -->
+      <!-- 2·3심 사건 추가 변론 박스 -->
       <div class="appeal-note-box hidden" id="appealNoteBox">
         <span class="appeal-note-label" id="appealNoteLabel">추가 변론</span><span id="appealNoteText"></span>
       </div>
 
       <div class="choices" id="choicesWrap">
-        <button class="choice-btn opt-a" id="btnA" type="button">
+        <button class="choice-btn opt-a" id="btnA" type="button" aria-label="Option A">
           <div class="fill" id="fillA"></div>
           <div class="choice-inner">
             <span class="badge-letter">A</span>
@@ -894,7 +601,7 @@
             <span class="pct" id="pctA">0%</span>
           </div>
         </button>
-        <button class="choice-btn opt-b" id="btnB" type="button">
+        <button class="choice-btn opt-b" id="btnB" type="button" aria-label="Option B">
           <div class="fill" id="fillB"></div>
           <div class="choice-inner">
             <span class="badge-letter">B</span>
@@ -905,20 +612,28 @@
       </div>
 
       <div class="verdict-box" id="verdictBox">
-        <div class="verdict-title" id="verdictTitle"></div>
+        <div class="verdict-top">
+          <div class="verdict-title" id="verdictTitle"></div>
+          <div class="verdict-stamp" id="verdictStamp" aria-hidden="true" data-i18n="stampText">판결 완료!</div>
+        </div>
         <p class="verdict-desc" id="verdictDesc"></p>
+        <div class="gauge" id="verdictGauge" aria-hidden="true">
+          <div class="gauge-seg gauge-seg-a" id="gaugeA"></div>
+          <div class="gauge-seg gauge-seg-b" id="gaugeB"></div>
+        </div>
+        <div class="gauge-legend" aria-hidden="true"><span class="lg-a" id="gaugeLblA">A 0%</span><span class="lg-b" id="gaugeLblB">B 0%</span></div>
         <div class="compare-box hidden" id="verdictCompare"></div>
-        <div class="action-row">
+        <div class="action-row" style="margin-top:12px;">
           <button class="btn" id="btnShare" type="button" data-i18n="btnShare">공유 문구</button>
           <button class="btn primary" id="btnNext" type="button" data-i18n="btnNext">다음 사건 →</button>
         </div>
-        <button class="btn gold block" id="btnJudgment" type="button" style="margin-top:8px;">📜 판결문 발급</button>
+        <button class="btn gold block" id="btnJudgment" type="button" data-i18n="judgmentTitle" style="margin-top:8px;">📜 판결문 발급</button>
         <div id="sharePreview" class="share-box hidden"></div>
 
         <div class="comments-wrap">
           <div class="comment-form">
-            <input id="commentInput" type="text" placeholder="한 줄 변론 남기기 (선택한 편으로 등록)" maxlength="100">
-            <button class="btn primary" id="btnComment" type="button" style="padding:0 14px;">등록</button>
+            <input id="commentInput" type="text" placeholder="한 줄 변론 (선택한 편으로)" maxlength="100">
+            <button class="btn primary" id="btnComment" type="button" style="padding:0 14px;" data-i18n="btnComment">등록</button>
           </div>
           <div id="commentList" class="comment-list"></div>
         </div>
@@ -931,9 +646,9 @@
   <section id="tabSubmit" class="hidden">
     <div class="form-card">
       <h2 id="formTitle" data-i18n="formTitle">내 고민·논쟁 올리기</h2>
-      <p class="form-lead" id="formLead" data-i18n="formLead">올린 사연은 사람들의 1초 판결을 받아요. 올린 사람만 보는 상세 결과(전국 결과·유형별 통계·댓글 전체)는 보상형 광고 1회로 열려요.</p>
+      <p class="form-lead" id="formLead" data-i18n="formLead">올린 사연은 사람들의 1초 판결을 받아요. 올린 사람만 보는 상세 결과(전체 결과·유형별 통계·댓글 전체)는 보상형 광고 1회로 열려요.</p>
       <div class="field">
-        <label for="inCat">분류</label>
+        <label for="inCat" id="formCatLabel" data-i18n="formCatLabel">분류</label>
         <select id="inCat">
           <option value="연인">연인</option>
           <option value="직장">직장</option>
@@ -944,20 +659,20 @@
         </select>
       </div>
       <div class="field">
-        <label for="inQ">한 줄 상황</label>
+        <label for="inQ" id="formQLabel" data-i18n="formQLabel">한 줄 상황</label>
         <input id="inQ" type="text" placeholder="예: 더치페이할 때 쿠폰 쓴 사람 몫은?" maxlength="80">
       </div>
       <div class="field">
-        <label for="inCtx">설명 (선택)</label>
+        <label for="inCtx" id="formCtxLabel" data-i18n="formCtxLabel">설명 (선택)</label>
         <textarea id="inCtx" rows="2" placeholder="짧게 맥락을 적어 주세요" maxlength="140"></textarea>
       </div>
       <div class="field">
-        <label for="inA">선택지 A</label>
-        <input id="inA" type="text" placeholder="예: 할인 전 금액으로 N분의 1" maxlength="50">
+        <label for="inA" id="formALabel" data-i18n="formALabel">선택지 A</label>
+        <input id="inA" type="text" placeholder="예: 할인 전 금액으로 나누기" maxlength="50">
       </div>
       <div class="field">
-        <label for="inB">선택지 B</label>
-        <input id="inB" type="text" placeholder="예: 할인된 실제 결제액으로 N분의 1" maxlength="50">
+        <label for="inB" id="formBLabel" data-i18n="formBLabel">선택지 B</label>
+        <input id="inB" type="text" placeholder="예: 할인된 실제 결제액으로 나누기" maxlength="50">
       </div>
       <button class="btn primary block" id="btnAddCase" type="button" data-i18n="btnAddCase">사건 접수하고 결과 보기</button>
       <p id="formMsg" class="form-msg"></p>
@@ -969,14 +684,14 @@
     <div id="mineListView">
       <div class="mine-head">
         <h2 id="mineTitle" data-i18n="mineTitle">내 고민</h2>
-        <p id="mineLead" data-i18n="mineLead">전국 결과 · 유형별 통계 · 댓글 전체는 보상형 광고 1회 시청 후 열려요. 판결 화면에는 광고가 없어요.</p>
-        <button class="btn gold block" id="btnNoAdsPass" type="button">광고 없이 바로 보기 · 상단 고정 <span class="price">1,100원</span></button>
+        <p id="mineLead" data-i18n="mineLead">전체 결과 · 유형별 통계 · 댓글 전체는 보상형 광고 1회 시청 후 열려요. 판결 화면에는 광고가 없어요.</p>
+        <button class="btn gold block" id="btnNoAdsPass" type="button">광고 없이 바로 보기 · 상단 고정 · 1,100원</button>
       </div>
       <!-- ④ 내 판사 성향 카드 -->
       <div class="persona-card" id="personaCard">
         <div class="persona-emoji" id="personaEmoji">🔒</div>
         <div class="persona-info">
-          <div class="persona-title" id="personaTitle">내 판사 성향 카드</div>
+          <div class="persona-title" id="personaTitle" data-i18n="personaCardTitle">내 판사 성향 카드</div>
           <div class="persona-sub" id="personaSub">판결 5건부터 미리보기 해금 · 정식 기준 20건</div>
         </div>
         <button class="btn gold" id="btnPersona" type="button">보기</button>
@@ -984,7 +699,7 @@
       <div id="mineList"></div>
     </div>
     <div id="detailView" class="hidden">
-      <button class="btn back" id="detailClose" type="button">← 내 고민으로</button>
+      <button class="btn back" id="detailClose" type="button" data-i18n="detailBack">← 내 고민으로</button>
       <div id="detailContent"></div>
     </div>
   </section>
@@ -1001,26 +716,26 @@
 <!-- 보상형 광고 잠금 해제 시트 -->
 <div class="overlay hidden" id="gateOverlay">
   <div class="sheet" id="gateSheet">
-    <div class="sheet-badge">🔒 상세 결과 잠김</div>
-    <h3 class="sheet-title">전국 결과 · 유형별 통계 · 댓글 전체</h3>
+    <div class="sheet-badge" id="gateBadge">🔒 상세 결과 잠김</div>
+    <h3 class="sheet-title" id="gateTitle">전체 결과 · 유형별 통계 · 댓글 전체</h3>
     <div class="sheet-stage" id="gateStage"></div>
-    <p class="sheet-desc">보상형 광고 1회를 끝까지 보면 이 사건의 상세 결과가 열립니다. <b>판결 화면에는 광고가 없어요.</b></p>
+    <p class="sheet-desc" id="gateDesc">보상형 광고 1회를 끝까지 보면 이 사건의 상세 결과가 열립니다. <b>판결 화면에는 광고가 없어요.</b></p>
     <div class="sheet-case" id="gateCaseTitle"></div>
-    <button class="btn primary block" id="gateWatchBtn" type="button">광고 보고 상세 결과 열기</button>
+    <button class="btn primary block" id="gateWatchBtn" type="button" data-i18n="gateWatchBtn">광고 보고 상세 결과 열기</button>
     <div class="sheet-sub" id="gateWatchSub">테스트 모드 · 3초 시뮬레이션 광고</div>
     <button class="btn gold block hidden" id="gateTicketBtn" type="button">🎟 무료 열람권 사용해서 바로 보기</button>
-    <button class="btn gold block" id="gateIapBtn" type="button">광고 없이 바로 보기 · 상단 고정 · 1,100원 <span class="badge-opt">선택</span></button>
-    <button class="btn ghost block" id="gateLaterBtn" type="button">나중에</button>
+    <button class="btn gold block" id="gateIapBtn" type="button">광고 없이 바로 보기 · 상단 고정 · 1,100원</button>
+    <button class="btn ghost block" id="gateLaterBtn" type="button" data-i18n="gateLaterBtn">나중에</button>
   </div>
 </div>
 
 <!-- 보상형 광고 모달 (테스트: 3초 카운트다운 / 출시: AdMob 보상형) -->
 <div class="overlay center hidden" id="adOverlay">
   <div class="ad-box" id="adBox">
-    <div class="ad-top"><span class="ad-tag">AD</span><span class="ad-sim">테스트 광고 시뮬레이션 · 실제 광고 아님</span></div>
+    <div class="ad-top"><span class="ad-tag">AD</span><span class="ad-sim" id="adSim">테스트 광고 시뮬레이션 · 실제 광고 아님</span></div>
     <div class="ad-visual" id="adVisual">
       <div class="ad-scales">⚖️</div>
-      <div class="ad-copy">1초 판결<br><small>광고를 보고 있어요…</small></div>
+      <div class="ad-copy"><span id="adCopyTitle" data-i18n="appTitle">1초 판결</span><br><small id="adCopySub">광고를 보고 있어요…</small></div>
     </div>
     <div class="ad-bar"><div class="ad-bar-fill" id="adBarFill"></div></div>
     <div class="ad-count" id="adCountdown">3초 후 보상 지급</div>
@@ -1031,39 +746,39 @@
 <!-- 인앱결제 슬롯 안내 -->
 <div class="overlay hidden" id="iapOverlay">
   <div class="sheet" id="iapSheet">
-    <div class="sheet-badge gold">인앱결제 슬롯 · 선택</div>
-    <h3 class="sheet-title">광고 없이 바로 보기 · 상단 고정</h3>
-    <p class="sheet-desc">가격: <b>1,100원</b> (일회성)<br>혜택: 보상형 광고 없이 모든 내 고민의 상세 결과 열람 + 내 고민 목록 상단 고정</p>
+    <div class="sheet-badge gold" id="iapBadge">인앱결제 슬롯 · 선택</div>
+    <h3 class="sheet-title" id="iapTitle">광고 없이 바로 보기 · 상단 고정</h3>
+    <p class="sheet-desc" id="iapDesc">가격: <b>1,100원</b> (일회성)</p>
     <p class="sheet-note" id="iapNote"></p>
-    <button class="btn ghost block" id="iapCloseBtn" type="button">닫기</button>
+    <button class="btn ghost block" id="iapCloseBtn" type="button" data-i18n="btnClose">닫기</button>
   </div>
 </div>
 
-<!-- ① 판결문 카드 발급 모달 (순수 HTML/CSS 카드 + SVG 데이터 URL 저장 + 붙여넣기용 텍스트 상자) -->
+<!-- ① 판결문 카드 발급 모달 -->
 <div class="overlay center hidden" id="judgmentOverlay">
   <div class="sheet">
     <div class="sheet-badge gold" id="judgmentBadge" data-i18n="judgmentTitle">📜 판결문 발급</div>
     <div class="judgment-card" id="judgmentCard"></div>
     <textarea class="judgment-text" id="judgmentText" rows="6" readonly></textarea>
-    <a class="btn block" id="judgmentSvgLink" download="onesec-judgment-card.svg" href="#">🖼 SVG 카드 저장</a>
-    <button class="btn primary block" id="judgmentCopyBtn" type="button">📋 텍스트 복사</button>
-    <button class="btn gold block" id="judgmentShareBtn" type="button">📣 판결문 공유</button>
-    <button class="btn ghost block" id="judgmentCloseBtn" type="button">닫기</button>
+    <a class="btn block" id="judgmentSvgLink" download="onesec-judgment-card.svg" href="#" data-i18n="judgmentSvgSave">🖼 SVG 카드 저장</a>
+    <button class="btn primary block" id="judgmentCopyBtn" type="button" data-i18n="judgmentCopyBtn">📋 텍스트 복사</button>
+    <button class="btn gold block" id="judgmentShareBtn" type="button" data-i18n="judgmentShareBtn">📣 판결문 공유</button>
+    <button class="btn ghost block" id="judgmentCloseBtn" type="button" data-i18n="btnClose">닫기</button>
   </div>
 </div>
 
 <!-- ④ 내 판사 성향 결과 모달 -->
 <div class="overlay center hidden" id="personaOverlay">
   <div class="sheet">
-    <div class="sheet-badge gold">🎭 내 판사 성향</div>
+    <div class="sheet-badge gold" id="personaBadge" data-i18n="personaCardTitle">🎭 내 판사 성향</div>
     <div id="personaCardView"></div>
     <div class="share-box hidden" id="personaShareText"></div>
-    <button class="btn primary block" id="personaShareBtn" type="button">공유 문구 복사</button>
-    <button class="btn ghost block" id="personaCloseBtn" type="button">닫기</button>
+    <button class="btn primary block" id="personaShareBtn" type="button" data-i18n="personaShareBtn">공유 문구 복사</button>
+    <button class="btn ghost block" id="personaCloseBtn" type="button" data-i18n="btnClose">닫기</button>
   </div>
 </div>
 
-<!-- v1.2 항소·상고 시트 (작성자 추가 변론 → 인지대/보상형 광고 안내 → 무료 체험 전환) -->
+<!-- 항소·상고 시트 (작성자 추가 변론 → 인지대/보상형 광고 안내 → 무료 체험 전환) -->
 <div class="overlay hidden" id="appealOverlay">
   <div class="sheet" id="appealSheet">
     <div class="sheet-badge gold" id="appealBadge">⚖️ 항소하기 · 2심 고등법원</div>
@@ -1080,13 +795,13 @@
       <p class="sheet-note" id="appealFeeDesc"></p>
       <button class="btn gold block" id="appealPayBtn" type="button">무료 체험으로 항소 진행</button>
     </div>
-    <button class="btn ghost block" id="appealCancelBtn" type="button">닫기</button>
+    <button class="btn ghost block" id="appealCancelBtn" type="button" data-i18n="btnClose">닫기</button>
   </div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<noscript>1초 판결은 JavaScript가 필요합니다.</noscript>
+<noscript>1-Sec Judge needs JavaScript. 1초 판결은 JavaScript가 필요합니다.</noscript>
 
 <script src="js/data-adapter.js"></script>
 <script src="js/ads.js"></script>
